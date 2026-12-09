@@ -46,7 +46,9 @@
                 <span class="card__title">Consultar movimientos</span>
                 <span class="card__text">Ver saldo e historial de una cuenta</span>
             </a>
-            <%-- Employee-only screens (AuthFilter): a Cliente sees them disabled --%>
+            <%-- Employee-only screens (AuthFilter): a Cliente sees them disabled.
+                 QR payments: the Empleado registers merchants and reverses payments,
+                 the Cliente pays (AuthFilter) --%>
             <c:choose>
                 <c:when test="${sessionScope.tipoUsuario eq 'Empleado'}">
                     <a class="card" href="${ctx}/deposito">
@@ -64,6 +66,16 @@
                         <span class="card__title">Transferencia</span>
                         <span class="card__text">Mover fondos entre dos cuentas</span>
                     </a>
+                    <a class="card" href="${ctx}/establecimientos">
+                        <span class="card__icon" aria-hidden="true">E</span>
+                        <span class="card__title">Establecimientos</span>
+                        <span class="card__text">Registrar comercios y sus códigos QR</span>
+                    </a>
+                    <a class="card" href="${ctx}/historial-pagos">
+                        <span class="card__icon" aria-hidden="true">H</span>
+                        <span class="card__title">Historial de pagos</span>
+                        <span class="card__text">Consultar y anular pagos con QR</span>
+                    </a>
                 </c:when>
                 <c:otherwise>
                     <div class="card card--disabled" aria-disabled="true">
@@ -80,6 +92,16 @@
                         <span class="card__icon" aria-hidden="true">T</span>
                         <span class="card__title">Transferencia</span>
                         <span class="card__text">Mover fondos desde su cuenta</span>
+                    </a>
+                    <a class="card" href="${ctx}/pago-qr">
+                        <span class="card__icon" aria-hidden="true">Q</span>
+                        <span class="card__title">Pagar con QR</span>
+                        <span class="card__text">Pagar en un comercio escaneando su código</span>
+                    </a>
+                    <a class="card" href="${ctx}/historial-pagos">
+                        <span class="card__icon" aria-hidden="true">H</span>
+                        <span class="card__title">Historial de pagos</span>
+                        <span class="card__text">Pagos con QR y sus comprobantes</span>
                     </a>
                 </c:otherwise>
             </c:choose>
