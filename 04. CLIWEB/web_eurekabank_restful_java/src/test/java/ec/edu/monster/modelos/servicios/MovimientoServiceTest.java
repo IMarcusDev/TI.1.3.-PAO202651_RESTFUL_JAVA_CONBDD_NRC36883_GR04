@@ -2,9 +2,11 @@ package ec.edu.monster.modelos.servicios;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ec.edu.monster.fakes.FakeRestServer;
+import ec.edu.monster.modelos.dto.DatosCliente;
 import ec.edu.monster.modelos.dto.EstadosEnum;
 import ec.edu.monster.modelos.dto.HistorialCuenta;
 import ec.edu.monster.modelos.dto.MovimientoResultado;
@@ -217,5 +219,76 @@ class MovimientoServiceTest {
 
     assertEquals(EstadosEnum.SESION_EXPIRADA, resultado.estado());
     assertEquals("Su sesión expiró o no es válida. Inicie sesión nuevamente.", resultado.mensaje());
+  }
+
+  @Test
+  void consultarClientePostsTokenAndAccountAndMapsClientAndAccount() {
+    server.answer(200, "{\"estado\":\"OK\",\"mensaje\":\"Consulta de cliente exitosa\","
+        + "\"cliente\":{\"nombre\":\"Ana\",\"apellido\":\"Torres\",\"dni\":\"1712345678\","
+        + "\"direccion\":\"Av. Amazonas N24-03, Quito\",\"estadoCliente\":\"ACTIVO\"},"
+        + "\"cuenta\":{\"numeroCuenta\":\"00100001\",\"titular\":\"Ana Torres\",\"moneda\":\"USD\","
+        + "\"saldo\":1250.00,\"estadoCuenta\":\"ACTIVO\"}}");
+
+    DatosCliente resultado = service.consultarCliente("t1", "00100001");
+
+    assertEquals("POST " + FakeRestServer.CONTEXT + "/api/Cliente/consultarCliente", server.lastPath());
+    JSONObject body = server.lastBody();
+    assertEquals("t1", body.getString("token"));
+    assertEquals("00100001", body.getString("cuenta"));
+    assertEquals(EstadosEnum.OK, resultado.estado());
+    assertEquals("Consulta de cliente exitosa", resultado.mensaje());
+
+    DatosCliente.ClienteConsultado cliente = resultado.getCliente();
+    assertEquals("Ana", cliente.getNombre());
+    assertEquals("Torres", cliente.getApellido());
+    assertEquals("1712345678", cliente.getDni());
+    assertEquals("Av. Amazonas N24-03, Quito", cliente.getDireccion());
+    assertEquals("ACTIVO", cliente.getEstado());
+
+    HistorialCuenta.CuentaConsultada cuenta = resultado.getCuenta();
+    assertEquals("00100001", cuenta.getNumero());
+    assertEquals("Ana Torres", cuenta.getTitular());
+    assertEquals("USD", cuenta.getMoneda());
+    assertEquals(0, new BigDecimal("1250.00").compareTo(cuenta.getSaldo()));
+    assertEquals("$ 1,250.00", cuenta.getSaldoFormateado());
+    assertEquals("ACTIVO", cuenta.getEstado());
+  }
+
+  @Test
+  void consultarClienteOfAnUnknownAccountReturnsServerError() {
+    server.answer(400, "{\"estado\":\"ERROR\",\"mensaje\":\"La cuenta no existe\"}");
+
+    DatosCliente resultado = service.consultarCliente("t1", "99999999");
+
+    assertEquals(EstadosEnum.ERROR, resultado.estado());
+    assertEquals("La cuenta no existe", resultado.mensaje());
+    assertNull(resultado.getCliente());
+    assertNull(resultado.getCuenta());
+  }
+
+  @Test
+  void consultarCliente401MeansExpiredSession() {
+    server.answer(401, "{\"estado\":\"ERROR\",\"mensaje\":\"Token inválido o sesión expirada\"}");
+
+    DatosCliente resultado = service.consultarCliente("token-falso", "00100001");
+
+    assertEquals(EstadosEnum.SESION_EXPIRADA, resultado.estado());
+    assertEquals("Su sesión expiró o no es válida. Inicie sesión nuevamente.", resultado.mensaje());
+    assertNull(resultado.getCliente());
+    assertNull(resultado.getCuenta());
+  }
+
+  @Test
+  void consultarClienteServerDownReturnsConnectionErrorWithEndpoint() throws Exception {
+    String base = FakeRestServer.unreachableBaseUrl();
+
+    DatosCliente resultado = new MovimientoService(base, Duration.ofMillis(500))
+        .consultarCliente("t1", "00100001");
+
+    assertEquals(EstadosEnum.ERROR, resultado.estado());
+    assertEquals("No se pudo conectar con el servidor: " + base + "/api/Cliente/consultarCliente",
+        resultado.mensaje());
+    assertNull(resultado.getCliente());
+    assertNull(resultado.getCuenta());
   }
 }

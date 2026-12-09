@@ -22,6 +22,8 @@ package ec.edu.monster.modelos.servicios;
  *      -> {"estado","mensaje","numeroMovimiento","nuevoSaldo"}
  * POST api/Movimiento/consultarMovimientos     {"token","cuenta"}
  *      -> {"estado","mensaje","cuenta":{...},"movimientos":[{...}]}
+ * POST api/Cliente/consultarCliente            {"token","cuenta"}
+ *      -> {"estado","mensaje","cliente":{...},"cuenta":{...}}
  * </pre>
  */
 public final class RutasApi {
@@ -33,6 +35,8 @@ public final class RutasApi {
   public static final String REGISTRAR_RETIRO = "api/Movimiento/registrarRetiro";
   public static final String REGISTRAR_TRANSFERENCIA = "api/Movimiento/registrarTransferencia";
   public static final String CONSULTAR_MOVIMIENTOS = "api/Movimiento/consultarMovimientos";
+
+  public static final String CONSULTAR_CLIENTE = "api/Cliente/consultarCliente";
 
   private RutasApi() {
     // Constants only
