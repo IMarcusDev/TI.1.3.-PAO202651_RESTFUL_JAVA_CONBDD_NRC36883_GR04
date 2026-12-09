@@ -17,10 +17,12 @@ import static org.mockito.Mockito.when;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -272,6 +274,32 @@ class CsrfFilterTest {
 
     verify(response).sendError(403);
     assertChainNeverCalled();
+  }
+
+  // The QR payment POST routes and the pages that render their forms are covered
+  @ParameterizedTest
+  @ValueSource(strings = {"/establecimientos", "/pago-qr", "/historial-pagos", "/anular-pago"})
+  void qrPaymentPathIsMapped(String path) {
+    List<String> patterns = List.of(CsrfFilter.class.getAnnotation(WebFilter.class).urlPatterns());
+    assertTrue(patterns.contains(path), patterns.toString());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/establecimientos", "/pago-qr", "/anular-pago"})
+  void postQrPaymentWithoutTokenIsForbidden(String path) throws Exception {
+    assertPostForbidden(path, null);
+  }
+
+  @Test
+  void postPagoQrWithMatchingTokenPasses() throws Exception {
+    HttpSession session = newSession();
+    session.setAttribute(CsrfFilter.SESSION_ATTRIBUTE, "abc123");
+    givenRequest("POST", "/pago-qr", session);
+    when(request.getParameter(CsrfFilter.PARAMETER)).thenReturn("abc123");
+
+    filter.doFilter(request, response, chain);
+
+    assertPassesThrough();
   }
 
   @Test
