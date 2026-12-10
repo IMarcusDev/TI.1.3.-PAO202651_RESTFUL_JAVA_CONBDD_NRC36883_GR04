@@ -36,6 +36,30 @@
             <artifactId>json</artifactId>
             <version>20250517</version>
         </dependency>
+        <!-- ZXing: draws the merchants' payment QR codes as PNG images.
+             compile scope: Payara does not ship it, so it is packaged in the .war -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.5.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.5.3</version>
+            <!-- Only MatrixToImageWriter is used: the command line parser and
+                 the extra image formats are not needed in the .war -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.beust</groupId>
+                    <artifactId>jcommander</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.github.jai-imageio</groupId>
+                    <artifactId>jai-imageio-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <!-- ===== Test-only dependencies (never packaged in the .war) ===== -->
         <!-- JUnit 5: writes and runs the tests -->
