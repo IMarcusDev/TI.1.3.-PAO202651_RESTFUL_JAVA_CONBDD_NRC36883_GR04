@@ -16,11 +16,12 @@ import java.util.Set;
  * 2. Employee-only screen (/deposito) and the user is not "Empleado" -> /menu
  *
  * A Cliente is limited to their own account registered in the session and can
- * reach /menu, /retiro, /transferencia, and /movimientos. /deposito remains
- * employee-only.
+ * reach /menu, /retiro, /transferencia, /movimientos, /cuenta and /conversion. /deposito
+ * remains employee-only.
  */
 @WebFilter(filterName = "AuthFilter",
-    urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos"})
+    urlPatterns = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta",
+        "/conversion"})
 public class AuthFilter extends HttpFilter {
   // Must match the user type names returned by the server (USUARIO_TIPOS)
   public static final String ROL_EMPLEADO = "Empleado";

@@ -1,6 +1,7 @@
 package ec.edu.monster.modelos.servicios;
 
 import ec.edu.monster.config.WsConfig;
+import ec.edu.monster.modelos.dto.DatosCliente;
 import ec.edu.monster.modelos.dto.EstadosEnum;
 import ec.edu.monster.modelos.dto.Formatos;
 import ec.edu.monster.modelos.dto.HistorialCuenta;
@@ -90,6 +91,35 @@ public class MovimientoService {
         datos.optString("moneda", ""),
         datos.optBigDecimal("saldo", null),
         datos.optString("estadoCuenta", ""));
+  }
+
+  /** Personal data of the account holder and the account itself, formatted for the view. */
+  public DatosCliente consultarCliente(String token, String cuenta) {
+    JSONObject cuerpo = new JSONObject()
+        .put("token", token)
+        .put("cuenta", cuenta);
+    ClienteRest.Respuesta respuesta = cliente.post(baseUrl + "/" + RutasApi.CONSULTAR_CLIENTE, cuerpo);
+    if (!respuesta.ok()) {
+      return DatosCliente.error(respuesta.estado(), respuesta.mensaje());
+    }
+    JSONObject json = respuesta.json();
+    return new DatosCliente(
+        EstadosEnum.OK,
+        respuesta.mensaje(),
+        cliente(json.optJSONObject("cliente")),
+        cuenta(json.optJSONObject("cuenta")));
+  }
+
+  private static DatosCliente.ClienteConsultado cliente(JSONObject datos) {
+    if (datos == null) {
+      return new DatosCliente.ClienteConsultado("", "", "", "", "");
+    }
+    return new DatosCliente.ClienteConsultado(
+        datos.optString("nombre", ""),
+        datos.optString("apellido", ""),
+        datos.optString("dni", ""),
+        datos.optString("direccion", ""),
+        datos.optString("estadoCliente", ""));
   }
 
   private static List<HistorialCuenta.MovimientoConsultado> movimientos(JSONArray datos) {

@@ -1,5 +1,6 @@
 package ec.edu.monster.filtros;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -10,9 +11,11 @@ import static org.mockito.Mockito.when;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.ServletResponse;
+import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -20,6 +23,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 /**
  * AuthFilter runs before the protected controllers:
  * no login -> /login, a Cliente on an employee-only screen -> /menu.
+ * A Cliente reaches /retiro, /transferencia, /movimientos, /cuenta and /conversion
+ * (limited to their own account by the controllers).
  */
 class AuthFilterTest {
   private static final String CTX = "/web_eurekabank_restful_java";
@@ -53,8 +58,16 @@ class AuthFilterTest {
     verify(response, never()).sendRedirect(anyString());
   }
 
+  // The filter only runs on the paths it is mapped to
   @ParameterizedTest
-  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos"})
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
+  void protectedPathIsMapped(String path) {
+    List<String> patterns = List.of(AuthFilter.class.getAnnotation(WebFilter.class).urlPatterns());
+    assertTrue(patterns.contains(path), patterns.toString());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
   void withoutSessionGoesToLogin(String path) throws Exception {
     givenRequest(path, null, null);
     filter.doFilter(request, response, chain);
@@ -62,7 +75,7 @@ class AuthFilterTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos"})
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
   void blankTokenGoesToLogin(String path) throws Exception {
     givenRequest(path, " ", "Empleado");
     filter.doFilter(request, response, chain);
@@ -77,7 +90,7 @@ class AuthFilterTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/movimientos"})
+  @ValueSource(strings = {"/menu", "/retiro", "/transferencia", "/movimientos", "/cuenta", "/conversion"})
   void clienteAllowedScreens(String path) throws Exception {
     givenRequest(path, "token", "Cliente");
     filter.doFilter(request, response, chain);
@@ -118,7 +131,7 @@ class AuthFilterTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/movimientos"})
+  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/movimientos", "/cuenta", "/conversion"})
   void empleadoOpensEmployeeScreens(String path) throws Exception {
     givenRequest(path, "token", "Empleado");
     filter.doFilter(request, response, chain);
