@@ -79,6 +79,9 @@
             <button class="btn btn--primary btn--block" type="submit">Ingresar</button>
         </form>
 
+        <%-- The agencies map is public (no login) --%>
+        <a class="login-card__link" href="${pageContext.request.contextPath}/agencias">Ver agencias y rutas</a>
+
         <script>
             function actualizarTipo(tipo) {
                 var label = document.getElementById('username-label');

@@ -154,19 +154,22 @@ class CsrfFilterTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/logout", "/movimientos"})
+  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/logout", "/movimientos",
+      "/admin-agencias", "/admin-agencias/estado"})
   void postWithMissingTokenIsForbidden(String path) throws Exception {
     assertPostForbidden(path, null);
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/logout", "/movimientos"})
+  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/logout", "/movimientos",
+      "/admin-agencias", "/admin-agencias/estado"})
   void postWithBlankTokenIsForbidden(String path) throws Exception {
     assertPostForbidden(path, " ");
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/logout", "/movimientos"})
+  @ValueSource(strings = {"/retiro", "/transferencia", "/deposito", "/logout", "/movimientos",
+      "/admin-agencias", "/admin-agencias/estado"})
   void postWithWrongTokenIsForbidden(String path) throws Exception {
     assertPostForbidden(path, "otro-token");
   }
@@ -313,5 +316,35 @@ class CsrfFilterTest {
 
     verify(response).sendError(403);
     assertChainNeverCalled();
+  }
+
+  // The agency administration POST routes (register, activate/deactivate) are covered
+  @ParameterizedTest
+  @ValueSource(strings = {"/admin-agencias", "/admin-agencias/estado"})
+  void agencyAdministrationPathIsMapped(String path) {
+    List<String> patterns = List.of(CsrfFilter.class.getAnnotation(WebFilter.class).urlPatterns());
+    assertTrue(patterns.contains(path), patterns.toString());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/admin-agencias", "/admin-agencias/estado"})
+  void postAgencyAdministrationWithMatchingTokenPasses(String path) throws Exception {
+    HttpSession session = newSession();
+    session.setAttribute(CsrfFilter.SESSION_ATTRIBUTE, "abc123");
+    givenRequest("POST", path, session);
+    when(request.getParameter(CsrfFilter.PARAMETER)).thenReturn("abc123");
+
+    filter.doFilter(request, response, chain);
+
+    assertPassesThrough();
+  }
+
+  // The public map and its JSON have no forms and must never get a session from this filter
+  @ParameterizedTest
+  @ValueSource(strings = {"/agencias", "/api/agencias"})
+  void publicAgencyPathsAreNotMapped(String path) {
+    List<String> patterns = List.of(CsrfFilter.class.getAnnotation(WebFilter.class).urlPatterns());
+    assertFalse(patterns.contains(path), patterns.toString());
+    assertTrue(patterns.stream().noneMatch(p -> p.endsWith("*") || p.startsWith("*")), patterns.toString());
   }
 }
