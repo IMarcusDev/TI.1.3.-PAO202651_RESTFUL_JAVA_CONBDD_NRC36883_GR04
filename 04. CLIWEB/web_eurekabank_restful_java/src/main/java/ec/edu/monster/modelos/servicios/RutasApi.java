@@ -5,12 +5,13 @@ package ec.edu.monster.modelos.servicios;
  * (http://{ws.host}:{ws.port}/{ws.context}).
  *
  * <p>Mirrors the RESTful server ({@code LoginWebService}, {@code MovimientoWebService},
- * {@code ClienteWebService} and {@code PagoQrWebService}).
- * JAX-RS paths are case-sensitive, so "Login", "Movimiento" and "PagoQr" must keep their capitals.
- * All routes are POST with a JSON body; the session token travels in the body, and an unknown or
- * expired token answers HTTP 401. If the server changes, adjust the routes here and the JSON field
- * names in {@link LoginService}, {@link MovimientoService} and {@link PagoQrService}; nothing else
- * depends on them.
+ * {@code ClienteWebService}, {@code PagoQrWebService} and {@code AgenciaWebService}).
+ * JAX-RS paths are case-sensitive, so "Login", "Movimiento", "PagoQr" and "Agencia" must keep their
+ * capitals. All routes are POST with a JSON body; the session token travels in the body (except the
+ * public listarAgenciasActivas), and an unknown or expired token answers HTTP 401. If the server
+ * changes, adjust the routes here and the JSON field names in {@link LoginService},
+ * {@link MovimientoService}, {@link PagoQrService} and {@link AgenciaService}; nothing else depends
+ * on them.
  *
  * <pre>
  * POST api/Login/loginEmpleado   {"usuario","clave"}
@@ -35,6 +36,12 @@ package ec.edu.monster.modelos.servicios;
  * POST api/PagoQr/consultarPago            {"token","referencia"} -> {"estado","mensaje","pago":{...}}
  * POST api/PagoQr/historialPagos           {"token","cuenta"} -> {"estado","mensaje","pagos":[{...}]}
  * POST api/PagoQr/anularPago               {"token","referencia","motivo"} -> {"estado","mensaje","pago":{...}}
+ * POST api/Agencia/listarAgenciasActivas   {} -> {"estado","mensaje","agencias":[{...}]} (public, no token)
+ * POST api/Agencia/registrarAgencia        {"token","codigo","nombre","direccion","ciudad","provincia",
+ *                                          "telefono","correo","latitud","longitud","horario","servicios"}
+ *                                          -> {"estado","mensaje","agencia":{...}}
+ * POST api/Agencia/listarAgencias          {"token"} -> {"estado","mensaje","agencias":[{...}]}
+ * POST api/Agencia/cambiarEstadoAgencia    {"token","codigo","estado"} -> {"estado","mensaje","agencia":{...}}
  * </pre>
  */
 public final class RutasApi {
@@ -56,6 +63,11 @@ public final class RutasApi {
   public static final String CONSULTAR_PAGO = "api/PagoQr/consultarPago";
   public static final String HISTORIAL_PAGOS = "api/PagoQr/historialPagos";
   public static final String ANULAR_PAGO = "api/PagoQr/anularPago";
+
+  public static final String LISTAR_AGENCIAS_ACTIVAS = "api/Agencia/listarAgenciasActivas";
+  public static final String REGISTRAR_AGENCIA = "api/Agencia/registrarAgencia";
+  public static final String LISTAR_AGENCIAS = "api/Agencia/listarAgencias";
+  public static final String CAMBIAR_ESTADO_AGENCIA = "api/Agencia/cambiarEstadoAgencia";
 
   private RutasApi() {
     // Constants only
