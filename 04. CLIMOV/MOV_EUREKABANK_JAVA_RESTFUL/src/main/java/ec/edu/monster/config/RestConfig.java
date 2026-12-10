@@ -9,6 +9,9 @@ public final class RestConfig {
 
     public static final String RECURSO_LOGIN = "Login";
     public static final String RECURSO_MOVIMIENTO = "Movimiento";
+    public static final String RECURSO_CLIENTE = "Cliente";
+    public static final String RECURSO_PAGO_QR = "PagoQr";
+    public static final String RECURSO_AGENCIA = "Agencia";
 
     /** RNF-007: el cliente deja de esperar a los 15 segundos. */
     public static final int TIEMPO_ESPERA_SEGUNDOS = 15;
