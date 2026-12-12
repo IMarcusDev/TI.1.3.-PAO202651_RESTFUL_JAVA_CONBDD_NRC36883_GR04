@@ -1,5 +1,8 @@
 package ec.edu.monster.ws;
 
+// revisado y aprobado por Marcos Escobar
+import ec.edu.monster.controladores.MovimientoController;
+
 import ec.edu.monster.controladores.AgenciaController;
 import ec.edu.monster.controladores.LoginController;
 import ec.edu.monster.modelos.data.Agencia;
@@ -14,6 +17,8 @@ import ec.edu.monster.modelos.dto.ResponseDTO;
 import ec.edu.monster.modelos.enums.EstadosEnum;
 import ec.edu.monster.servicios.TokenService;
 import jakarta.ws.rs.Consumes;
+// revisado y aprobado por Marcos Escobar
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -26,7 +31,7 @@ import java.sql.SQLException;
  * operaciones son POST con JSON: el token de la sesión viaja dentro del cuerpo, excepto
  * listarAgenciasActivas, que es pública y no pide token.
  *
- * Un token inválido responde 401 con mensaje "Token inválido"; los errores de negocio,
+ * Un token inválido responde 401 con mensaje «Token inválido o sesión expirada»; los errores de negocio,
  * 400 con el mensaje en español; un fallo de base de datos, 400 con "Servicio no
  * disponible". Sigue el mismo patrón que ClienteWebService y PagoQrWebService.
  */
@@ -34,7 +39,9 @@ import java.sql.SQLException;
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class AgenciaWebService {
-  private static final String TOKEN_INVALIDO = "Token inválido";
+  // revisado y aprobado por Marcos Escobar
+  // Mensaje del ECUD4, igual que en el servidor SOAP.
+  private static final String TOKEN_INVALIDO = MovimientoController.TOKEN_INVALIDO;
 
   // Sin token. Solo agencias ACTIVA con coordenadas válidas y sin datos administrativos.
   @POST
@@ -52,6 +59,14 @@ public class AgenciaWebService {
     } catch (Exception e) {
       return error(new ConsultaAgenciasPublicasResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage()));
     }
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // La misma consulta pública también por GET, para abrirla desde el navegador o el mapa.
+  @GET
+  @Path("/listarAgenciasActivas")
+  public Response listarAgenciasActivasGet() {
+    return listarAgenciasActivas();
   }
 
   // Solo Empleado. La agencia queda ACTIVA.

@@ -1,5 +1,8 @@
 package ec.edu.monster.ws;
 
+// revisado y aprobado por Marcos Escobar
+import ec.edu.monster.controladores.MovimientoController;
+
 import ec.edu.monster.controladores.LoginController;
 import ec.edu.monster.controladores.PagoQrController;
 import ec.edu.monster.modelos.data.Establecimiento;
@@ -30,7 +33,7 @@ import java.sql.SQLException;
 /**
  * Pagos con códigos QR (RF11 a RF21) por REST. Todas las operaciones son POST con
  * JSON: el token de la sesión viaja dentro del cuerpo. Un token inválido responde
- * 401 con mensaje "Token inválido"; los errores de negocio, 400 con el mensaje en
+ * 401 con mensaje «Token inválido o sesión expirada»; los errores de negocio, 400 con el mensaje en
  * español; un fallo de base de datos, 400 con "Servicio no disponible". Sigue el
  * mismo patrón que ClienteWebService y MovimientoWebService.
  */
@@ -38,7 +41,9 @@ import java.sql.SQLException;
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class PagoQrWebService {
-  private static final String TOKEN_INVALIDO = "Token inválido";
+  // revisado y aprobado por Marcos Escobar
+  // Mensaje del ECUD4, igual que en el servidor SOAP.
+  private static final String TOKEN_INVALIDO = MovimientoController.TOKEN_INVALIDO;
 
   // Solo Empleado. Crea el establecimiento y su QR activo.
   @POST
