@@ -212,6 +212,41 @@ public class MovimientoWebService {
     );
   }
 
+  // revisado y aprobado por Marcos Escobar
+  // Transferencia con moneda de recepción (RQF-003.1): mismos campos que
+  // registrarTransferencia más monedaDestino.
+  @POST
+  @Path("/registrarTransferenciaConversion")
+  public Response registrarTransferenciaConversion(OperacionRequestDTO dto) {
+    Sesion sesion = TokenService.getSesion(dto.getToken());
+    if (sesion == null)
+      return Response.status(Response.Status.UNAUTHORIZED)
+        .entity(new MovimientoResponseDTO(EstadosEnum.ERROR, MovimientoController.TOKEN_INVALIDO, 0))
+        .build();
+
+    try {
+      Movimiento movimiento = MovimientoController.registrarConConversion(
+        sesion, dto.getCuentaOrigen(), dto.getCuentaDestino(), dto.getImporte(), dto.getClave(), dto.getMonedaDestino()
+      );
+      int numero = Integer.parseInt(movimiento.getId());
+
+      MovimientoResponseDTO respuesta = new MovimientoResponseDTO(
+        EstadosEnum.OK, "Transferencia registrada correctamente", numero
+      );
+      respuesta.setNumeroMovimiento(numero);
+      respuesta.setNuevoSaldo(MovimientoDTO.monto(movimiento.getNuevoSaldo()));
+      respuesta.setMonedaDestino(movimiento.getConversion().getMonedaDestino());
+      respuesta.setTasa(movimiento.getConversion().getTasa());
+      respuesta.setImporteConvertido(movimiento.getConversion().getImporteConvertido());
+      respuesta.setFechaTasa(MovimientoDTO.fechaTasa(movimiento.getConversion().getFechaTasa()));
+      return Response.ok(respuesta).build();
+    } catch (Exception e) {
+      return Response.status(Response.Status.BAD_REQUEST)
+        .entity(new MovimientoResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage(), 0))
+        .build();
+    }
+  }
+
   //revisado y aprovado por Marcos Escobar
   private static Response registrar(
     OperacionRequestDTO dto,

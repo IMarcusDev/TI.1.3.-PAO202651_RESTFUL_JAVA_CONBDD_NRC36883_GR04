@@ -18,6 +18,9 @@ public class OperacionRequestDTO {
   private String cuentaDestino;
   private BigDecimal importe;
   private String clave;
+  // revisado y aprobado por Marcos Escobar
+  // registrarTransferenciaConversion y convertirMonto.
+  private String monedaDestino;
 
   public OperacionRequestDTO() {
   }
@@ -68,5 +71,15 @@ public class OperacionRequestDTO {
 
   public void setClave(String clave) {
     this.clave = clave;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public String getMonedaDestino() {
+    return monedaDestino;
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  public void setMonedaDestino(String monedaDestino) {
+    this.monedaDestino = monedaDestino;
   }
 }
