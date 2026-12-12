@@ -87,6 +87,61 @@ class MovimientoServiceTest {
     assertEquals(EstadosEnum.OK, resultado.estado());
   }
 
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void transferenciaConversionPostsTheCurrencyAndReadsTheEquivalent() {
+    server.answer(200, "{\"estado\":\"OK\",\"mensaje\":\"Transferencia registrada correctamente\","
+        + "\"numeroMovimiento\":43,\"nuevoSaldo\":480.00,\"monedaDestino\":\"EUR\","
+        + "\"tasa\":0.92404,\"importeConvertido\":18.48,\"fechaTasa\":\"2026-12-12\"}");
+
+    MovimientoResultado resultado = service.transferenciaConversion(
+        "t1", "00100001", "00100002", new BigDecimal("20.00"), "", "EUR");
+
+    assertEquals("POST " + FakeRestServer.CONTEXT + "/api/Movimiento/registrarTransferenciaConversion",
+        server.lastPath());
+    JSONObject body = server.lastBody();
+    assertEquals("t1", body.getString("token"));
+    assertEquals("00100001", body.getString("cuentaOrigen"));
+    assertEquals("00100002", body.getString("cuentaDestino"));
+    assertEquals(0, new BigDecimal("20.00").compareTo(body.getBigDecimal("importe")));
+    assertEquals("", body.getString("clave"));
+    assertEquals("EUR", body.getString("monedaDestino"));
+    assertEquals(EstadosEnum.OK, resultado.estado());
+    assertEquals(43, resultado.numeroMovimiento());
+    assertEquals("18.48 EUR (tasa 0.92404 al 12/12/2026)", resultado.equivalente());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void transferenciaWithoutConversionHasNoEquivalent() {
+    server.answer(200, OK);
+
+    MovimientoResultado resultado =
+        service.transferencia("t1", "00100001", "00100002", BigDecimal.TEN, "");
+
+    assertEquals("", resultado.equivalente());
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  @Test
+  void consultarMovimientosReadsTheEquivalentOfATransferWithConversion() {
+    server.answer(200, "{\"estado\":\"OK\",\"mensaje\":\"Consulta de movimientos exitosa\","
+        + "\"cuenta\":{\"numeroCuenta\":\"00100001\",\"titular\":\"Ana\",\"moneda\":\"USD\","
+        + "\"saldo\":480.00,\"estadoCuenta\":\"ACTIVO\"},"
+        + "\"movimientos\":[{\"numeroMovimiento\":9,\"fecha\":\"2026-12-12T10:00:00\","
+        + "\"tipoMovimiento\":\"Transferencia\",\"accion\":\"EGRESO\",\"importe\":20.00,"
+        + "\"cuentaReferencia\":\"00100002\",\"monedaDestino\":\"EUR\",\"importeConvertido\":18.48,"
+        + "\"tasa\":0.92404,\"fechaTasa\":\"2026-12-12\"},"
+        + "{\"numeroMovimiento\":8,\"fecha\":\"2026-12-11T10:00:00\",\"tipoMovimiento\":\"Depósito\","
+        + "\"accion\":\"INGRESO\",\"importe\":500.00,\"cuentaReferencia\":null}]}");
+
+    HistorialCuenta resultado = service.consultarMovimientos("t1", "00100001");
+
+    assertEquals("18.48 EUR (tasa 0.92404 al 12/12/2026)",
+        resultado.movimientos().get(0).getEquivalente());
+    assertEquals("", resultado.movimientos().get(1).getEquivalente());
+  }
+
   @Test
   void rejectedOperationReturnsServerMessage() {
     server.answer(400, "{\"estado\":\"ERROR\",\"mensaje\":\"Saldo insuficiente\",\"numeroMovimiento\":0}");

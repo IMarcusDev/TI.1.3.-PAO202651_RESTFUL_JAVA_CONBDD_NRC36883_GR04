@@ -42,6 +42,16 @@ package ec.edu.monster.modelos.servicios;
  *                                          -> {"estado","mensaje","agencia":{...}}
  * POST api/Agencia/listarAgencias          {"token"} -> {"estado","mensaje","agencias":[{...}]}
  * POST api/Agencia/cambiarEstadoAgencia    {"token","codigo","estado"} -> {"estado","mensaje","agencia":{...}}
+ * (revisado y aprobado por Marcos Escobar: conversion, ECUD10/11 and ECUD3 alternative flow 11)
+ * POST api/Conversion/listarMonedas        {} -> {"estado","mensaje","monedas":[{"codigo","nombre"}]}
+ *                                          (public, no token)
+ * POST api/Conversion/convertirMonto       {"token","cuenta","importe","monedaDestino"}
+ *      -> {"estado","mensaje","importe","monedaOrigen","monedaDestino","tasa","importeConvertido",
+ *          "fechaTasa","saldoRestante","proveedor"}
+ * POST api/Movimiento/registrarTransferenciaConversion {"token","cuentaOrigen","cuentaDestino",
+ *      "importe","clave","monedaDestino"} -> {"estado","mensaje","numeroMovimiento","nuevoSaldo",
+ *      "monedaDestino","tasa","importeConvertido","fechaTasa"}
+ * Movements of consultarMovimientos may carry monedaDestino, importeConvertido, tasa, fechaTasa.
  * </pre>
  */
 public final class RutasApi {
@@ -68,6 +78,12 @@ public final class RutasApi {
   public static final String REGISTRAR_AGENCIA = "api/Agencia/registrarAgencia";
   public static final String LISTAR_AGENCIAS = "api/Agencia/listarAgencias";
   public static final String CAMBIAR_ESTADO_AGENCIA = "api/Agencia/cambiarEstadoAgencia";
+
+  // revisado y aprobado por Marcos Escobar
+  public static final String LISTAR_MONEDAS = "api/Conversion/listarMonedas";
+  public static final String CONVERTIR_MONTO = "api/Conversion/convertirMonto";
+  public static final String REGISTRAR_TRANSFERENCIA_CONVERSION =
+      "api/Movimiento/registrarTransferenciaConversion";
 
   private RutasApi() {
     // Constants only

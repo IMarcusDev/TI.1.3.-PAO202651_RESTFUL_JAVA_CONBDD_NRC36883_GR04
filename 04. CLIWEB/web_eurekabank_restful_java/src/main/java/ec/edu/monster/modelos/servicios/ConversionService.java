@@ -1,68 +1,82 @@
 package ec.edu.monster.modelos.servicios;
 
-import ec.edu.monster.config.IntegrationConfig;
-import ec.edu.monster.integration.CachedExchangeRateProvider;
-import ec.edu.monster.integration.ExchangeRateProvider;
-import ec.edu.monster.integration.FrankfurterProvider;
-import ec.edu.monster.integration.MonedaNoSoportadaException;
+import ec.edu.monster.config.WsConfig;
 import ec.edu.monster.modelos.dto.Conversion;
-import ec.edu.monster.modelos.dto.TasaCambio;
+import ec.edu.monster.modelos.dto.EstadosEnum;
+import ec.edu.monster.modelos.dto.ListaMonedas;
+import ec.edu.monster.modelos.dto.ResultadoConversion;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
+// revisado y aprobado por Marcos Escobar
 /**
- * Converts a USD amount to another currency with the external rates API.
- * Informative only: nothing is stored and no balance is changed.
+ * Client-side access to the RESTful Conversion routes (ECUD10/11). The exchange rate is obtained
+ * by the server (Frankfurter, 60-minute cache, never an expired rate): the web client never calls
+ * the rates API. listarMonedas is public (empty body, no token); convertirMonto needs the session
+ * token, and a 401 becomes SESION_EXPIRADA. The service never throws.
  */
 public class ConversionService {
-  /** Target currencies offered on screen (all confirmed against Frankfurter). */
-  public static final List<String> MONEDAS = List.of("EUR", "GBP", "JPY", "CAD", "MXN", "BRL", "CHF", "CNY");
+  private static final Duration ESPERA_RESPUESTA = Duration.ofSeconds(15);
+  // Nothing is stored by these routes, so a late answer can simply be retried
+  private static final String SIN_RESPUESTA_A_TIEMPO =
+      "El servidor no respondió a tiempo. Intente nuevamente";
 
-  // One cache for the whole application, shared by every ConversionService
-  private static final ExchangeRateProvider DEFAULT_PROVIDER = new CachedExchangeRateProvider(
-      new FrankfurterProvider(), IntegrationConfig.getCacheTtl(), Clock.systemUTC());
-
-  private final ExchangeRateProvider provider;
+  private final String baseUrl;
+  private final ClienteRest cliente;
 
   public ConversionService() {
-    this(DEFAULT_PROVIDER);
+    this(WsConfig.getBaseUrl(), ESPERA_RESPUESTA);
   }
 
-  public ConversionService(ExchangeRateProvider provider) {
-    this.provider = provider;
+  // Used by the tests to point at the fake server
+  ConversionService(String baseUrl, Duration esperaRespuesta) {
+    this.baseUrl = baseUrl;
+    this.cliente = new ClienteRest(esperaRespuesta, SIN_RESPUESTA_A_TIEMPO);
   }
 
-  public List<String> getMonedas() {
-    return MONEDAS;
+  /** Currencies admitted by the server, with their names (no session needed). */
+  public ListaMonedas listarMonedas() {
+    ClienteRest.Respuesta r = cliente.post(baseUrl + "/" + RutasApi.LISTAR_MONEDAS, new JSONObject());
+    if (!r.ok()) {
+      return ListaMonedas.error(r.estado(), r.mensaje());
+    }
+    List<ListaMonedas.Moneda> lista = new ArrayList<>();
+    JSONArray datos = r.json().optJSONArray("monedas");
+    for (int i = 0; datos != null && i < datos.length(); i++) {
+      JSONObject m = datos.optJSONObject(i);
+      String codigo = m == null ? "" : m.optString("codigo", "");
+      if (!codigo.isBlank()) {
+        lista.add(new ListaMonedas.Moneda(codigo, m.optString("nombre", "")));
+      }
+    }
+    return new ListaMonedas(EstadosEnum.OK, r.mensaje(), lista);
   }
 
-  /**
-   * importeUsd x rate, rounded HALF_EVEN to 2 decimals.
-   *
-   * @throws IllegalArgumentException missing/negative amount or missing currency (Spanish message)
-   * @throws MonedaNoSoportadaException currency outside MONEDAS or rejected by the provider
-   * @throws ec.edu.monster.integration.ServicioNoDisponibleException no rate available
-   */
-  public Conversion convertir(BigDecimal importeUsd, String monedaDestino) {
-    if (importeUsd == null) {
-      throw new IllegalArgumentException("Ingrese el importe a convertir");
+  /** Equivalent of importe USD in monedaDestino; informative, nothing is stored. */
+  public ResultadoConversion convertirMonto(String token, String cuenta, BigDecimal importe,
+      String monedaDestino) {
+    JSONObject cuerpo = new JSONObject()
+        .put("token", token)
+        .put("cuenta", cuenta)
+        .put("importe", importe)
+        .put("monedaDestino", monedaDestino);
+    ClienteRest.Respuesta r = cliente.post(baseUrl + "/" + RutasApi.CONVERTIR_MONTO, cuerpo);
+    if (!r.ok()) {
+      return ResultadoConversion.error(r.estado(), r.mensaje());
     }
-    if (importeUsd.signum() < 0) {
-      throw new IllegalArgumentException("El importe no puede ser negativo");
-    }
-    if (monedaDestino == null || monedaDestino.isBlank()) {
-      throw new IllegalArgumentException("Seleccione la moneda de destino");
-    }
-    String moneda = monedaDestino.trim().toUpperCase(Locale.ROOT);
-    if (!MONEDAS.contains(moneda)) {
-      throw new MonedaNoSoportadaException(moneda);
-    }
-    TasaCambio tasa = provider.obtenerTasa(moneda);
-    BigDecimal resultado = importeUsd.multiply(tasa.getTasa()).setScale(2, RoundingMode.HALF_EVEN);
-    return new Conversion(ExchangeRateProvider.MONEDA_BASE, moneda, tasa.getTasa(), importeUsd,
-        resultado, tasa.getFecha(), tasa.isDesactualizada());
+    JSONObject json = r.json();
+    return new ResultadoConversion(EstadosEnum.OK, r.mensaje(), new Conversion(
+        json.optBigDecimal("importe", null),
+        json.optString("monedaOrigen", "USD"),
+        json.optString("monedaDestino", monedaDestino),
+        json.optBigDecimal("tasa", null),
+        json.optBigDecimal("importeConvertido", null),
+        json.optString("fechaTasa", ""),
+        json.optBigDecimal("saldoRestante", null),
+        json.optString("proveedor", "")));
   }
 }

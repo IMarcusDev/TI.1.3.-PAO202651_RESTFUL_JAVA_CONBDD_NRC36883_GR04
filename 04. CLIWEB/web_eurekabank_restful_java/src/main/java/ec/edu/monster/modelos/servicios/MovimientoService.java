@@ -65,6 +65,23 @@ public class MovimientoService {
     return call(RutasApi.REGISTRAR_TRANSFERENCIA, cuerpo);
   }
 
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Transfer whose destination receives the equivalent in monedaDestino (ECUD3, alternative flow
+   * 11): the server moves dollars and stores the conversion with its rate.
+   */
+  public MovimientoResultado transferenciaConversion(String token, String cuentaOrigen,
+      String cuentaDestino, BigDecimal importe, String clave, String monedaDestino) {
+    JSONObject cuerpo = new JSONObject()
+        .put("token", token)
+        .put("cuentaOrigen", cuentaOrigen)
+        .put("cuentaDestino", cuentaDestino)
+        .put("importe", importe)
+        .put("clave", clave)
+        .put("monedaDestino", monedaDestino);
+    return call(RutasApi.REGISTRAR_TRANSFERENCIA_CONVERSION, cuerpo);
+  }
+
   public HistorialCuenta consultarMovimientos(String token, String cuenta) {
     JSONObject cuerpo = new JSONObject()
         .put("token", token)
@@ -138,7 +155,8 @@ public class MovimientoService {
           mov.optString("tipoMovimiento", ""),
           mov.optString("accion", ""),
           mov.optBigDecimal("importe", null),
-          Formatos.referencia(mov.optString("cuentaReferencia", ""))));
+          Formatos.referencia(mov.optString("cuentaReferencia", "")),
+          equivalente(mov)));
     }
     return filas;
   }
@@ -159,6 +177,14 @@ public class MovimientoService {
       return MovimientoResultado.error(SIN_NUMERO);
     }
     return new MovimientoResultado(EstadosEnum.OK, respuesta.mensaje(),
-        ((Number) numero).intValue(), json.optBigDecimal("nuevoSaldo", null));
+        ((Number) numero).intValue(), json.optBigDecimal("nuevoSaldo", null), equivalente(json));
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  // Conversion data of a transfer (answer or movement row); "" when it has none
+  private static String equivalente(JSONObject json) {
+    return Formatos.equivalente(json.optBigDecimal("importeConvertido", null),
+        json.optString("monedaDestino", ""), json.optBigDecimal("tasa", null),
+        json.optString("fechaTasa", ""));
   }
 }

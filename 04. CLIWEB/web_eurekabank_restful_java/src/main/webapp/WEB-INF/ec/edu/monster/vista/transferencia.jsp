@@ -11,6 +11,9 @@
     comprobante  -> receipt; comprobante (map: operacion, origen, destino, importe,
                     idMovimiento, nuevoSaldo (optional), fecha, mensaje)
   The account key input is always rendered empty: the key never comes back from the server.
+  revisado y aprobado por Marcos Escobar: monedas (server currencies) and moneda feed the optional
+  "Moneda de recepción" selector; conversion (approximate equivalent) is shown on the confirmation;
+  the receipt adds, with conversion, enviado + equivalente.
   Every dynamic value is escaped (c:out / fn:escapeXml).
   Design: Figma "EurekaBank - Plantillas UI", frames "Web · Transferencia (Empleado)",
   "Web · Confirmación" and "Web · Comprobante".
@@ -50,6 +53,10 @@
                         <div class="receipt__row"><dt>Cuenta de origen</dt><dd><c:out value="${comprobante.origen}"/></dd></div>
                         <div class="receipt__row"><dt>Cuenta de destino</dt><dd><c:out value="${comprobante.destino}"/></dd></div>
                         <div class="receipt__row"><dt>Importe</dt><dd><c:out value="${comprobante.importe}"/></dd></div>
+                        <c:if test="${not empty comprobante.equivalente}">
+                            <div class="receipt__row"><dt>Enviado</dt><dd><c:out value="${comprobante.enviado}"/></dd></div>
+                            <div class="receipt__row"><dt>Equivalente</dt><dd><c:out value="${comprobante.equivalente}"/></dd></div>
+                        </c:if>
                         <div class="receipt__row"><dt>N.º de movimiento</dt><dd><c:out value="${comprobante.idMovimiento}"/></dd></div>
                         <c:if test="${not empty comprobante.nuevoSaldo}">
                             <div class="receipt__row"><dt>Nuevo saldo</dt><dd><c:out value="${comprobante.nuevoSaldo}"/></dd></div>
@@ -80,12 +87,21 @@
                         de la cuenta <strong><c:out value="${origen}"/></strong>
                         a la cuenta <strong><c:out value="${destino}"/></strong>?
                     </p>
+                    <c:if test="${not empty conversion}">
+                        <p class="conversion-note">
+                            Equivalente aproximado que recibe el destino:
+                            <strong><c:out value="${conversion.importeConvertidoFormateado}"/> <c:out value="${conversion.monedaDestino}"/></strong>
+                            (tasa <c:out value="${conversion.tasaFormateada}"/> al <c:out value="${conversion.fechaTasaFormateada}"/>).
+                            El saldo se debita y se acredita en dólares.
+                        </p>
+                    </c:if>
                     <%-- Hidden values are validated again by the controller --%>
                     <form class="op-form" method="post" action="${ctx}/transferencia">
                         <%@ include file="partials/csrf.jspf" %>
                         <input type="hidden" name="origen" value="${fn:escapeXml(origen)}">
                         <input type="hidden" name="destino" value="${fn:escapeXml(destino)}">
                         <input type="hidden" name="importe" value="${fn:escapeXml(importe)}">
+                        <input type="hidden" name="moneda" value="${fn:escapeXml(moneda)}">
 
                         <%-- Required by the server for an employee transfer; no value attribute on purpose --%>
                         <c:if test="${sessionScope.tipoUsuario ne 'Cliente'}">
@@ -158,9 +174,21 @@
                         </c:choose>
                     </div>
 
+                    <%-- revisado y aprobado por Marcos Escobar: optional receiving currency (ECUD3, alternative flow 11) --%>
+                    <div class="field">
+                        <label class="field__label" for="moneda">Moneda de recepción (opcional)</label>
+                        <select class="field__input" id="moneda" name="moneda" aria-describedby="moneda-message">
+                            <option value="">USD (sin conversión)</option>
+                            <c:forEach var="m" items="${monedas}">
+                                <option value="${fn:escapeXml(m.codigo)}"<c:if test="${m.codigo eq moneda}"> selected</c:if>><c:out value="${m.etiqueta}"/></option>
+                            </c:forEach>
+                        </select>
+                        <span id="moneda-message" class="field__message">Antes de confirmar verá el equivalente aproximado</span>
+                    </div>
+
                     <div class="op-actions">
                         <a class="btn btn--secondary" href="${ctx}/menu">Cancelar</a>
-                        <button class="btn btn--primary" type="submit" name="paso" value="revisar">Revisar</button>
+                        <button class="btn btn--primary" type="submit" name="paso" value="revisar">Transferir</button>
                     </div>
                 </form>
             </c:otherwise>

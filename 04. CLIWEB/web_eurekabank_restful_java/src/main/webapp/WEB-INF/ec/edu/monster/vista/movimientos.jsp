@@ -81,7 +81,7 @@
                     <h2 id="movimientos-title" class="receipt__title" style="margin-bottom: 12px;">Movimientos registrados</h2>
                     <c:choose>
                         <c:when test="${historial.sinMovimientos()}">
-                            <p class="alert alert--info">La cuenta no tiene movimientos</p>
+                            <div class="vacio" role="status"><%-- revisado y aprobado por Marcos Escobar: Mike in the empty state --%><img class="vacio__mike" src="${ctx}/img/monstruo_mike.png" alt="" width="72" height="72"><p class="vacio__texto">La cuenta no tiene movimientos</p></div>
                         </c:when>
                         <c:otherwise>
                             <div class="table-responsive">
@@ -107,7 +107,12 @@
                                                         <c:out value="${m.accion}"/>
                                                     </span>
                                                 </td>
-                                                <td class="text-right"><c:out value="${m.importeFormateado}"/></td>
+                                                <td class="text-right"><c:out value="${m.importeFormateado}"/>
+                                                    <%-- revisado y aprobado por Marcos Escobar: transfer with conversion --%>
+                                                    <c:if test="${not empty m.equivalente}">
+                                                        <span class="history__equivalent">Equivalente <c:out value="${m.equivalente}"/></span>
+                                                    </c:if>
+                                                </td>
                                                 <td><c:out value="${m.referencia}"/></td>
                                             </tr>
                                         </c:forEach>

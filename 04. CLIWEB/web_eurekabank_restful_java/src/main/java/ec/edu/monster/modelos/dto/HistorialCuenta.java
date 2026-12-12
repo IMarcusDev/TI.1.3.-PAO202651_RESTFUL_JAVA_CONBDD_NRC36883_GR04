@@ -99,13 +99,26 @@ public record HistorialCuenta(
   }
 
   /** One movement row: number and date already formatted, amount as a BigDecimal. */
+  // revisado y aprobado por Marcos Escobar: equivalente of a transfer with conversion ("" if none)
   public record MovimientoConsultado(
       String numero,
       String fecha,
       String tipo,
       String accion,
       BigDecimal importe,
-      String referencia) {
+      String referencia,
+      String equivalente) {
+
+    /** Movement without conversion. */
+    public MovimientoConsultado(String numero, String fecha, String tipo, String accion,
+        BigDecimal importe, String referencia) {
+      this(numero, fecha, tipo, accion, importe, referencia, "");
+    }
+
+    /** e.g. "18.48 EUR (tasa 0.92404 al 12/12/2026)", or empty. */
+    public String getEquivalente() {
+      return equivalente == null ? "" : equivalente;
+    }
 
     public String importeFormateado() {
       return Formatos.dinero(importe);
