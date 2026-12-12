@@ -20,7 +20,11 @@
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/login.css">
 </head>
 <body>
-<main class="login-page">
+<%-- revisado y aprobado por Marcos Escobar: Monsters, Inc. touches (watermark and Mike & Sulley) --%>
+<main class="login-page patron">
+    <div class="login-escena">
+    <img class="login-escena__monstruos" src="${pageContext.request.contextPath}/img/monstruos_bienvenida.png"
+         alt="" width="253" height="270">
     <section class="login-card" aria-labelledby="login-title">
 
         <div class="login-card__top">
@@ -80,7 +84,7 @@
         </form>
 
         <%-- The agencies map is public (no login) --%>
-        <a class="login-card__link" href="${pageContext.request.contextPath}/agencias">Ver agencias y rutas</a>
+        <a class="login-card__link" href="${pageContext.request.contextPath}/agencias">Ver agencias</a>
 
         <script>
             function actualizarTipo(tipo) {
@@ -97,6 +101,7 @@
         </script>
 
     </section>
+    </div>
 </main>
 </body>
 </html>
