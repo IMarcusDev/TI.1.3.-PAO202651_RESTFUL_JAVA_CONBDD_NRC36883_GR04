@@ -9,14 +9,14 @@
     <string name="servicio_cuenta">Mi cuenta</string>
     <string name="servicio_cuenta_empleado">Datos del cliente</string>
     <string name="servicio_cuenta_detalle">Datos del titular, cuenta y saldo disponible</string>
-    <string name="servicio_conversion">Conversión de saldo</string>
-    <string name="servicio_conversion_detalle">Equivalente del saldo en otra moneda (informativo)</string>
+    <string name="servicio_conversion">Conversión de moneda</string>
+    <string name="servicio_conversion_detalle">Equivalente de un monto en otra moneda (informativo)</string>
     <string name="servicio_pagar_qr">Pagar con QR</string>
     <string name="servicio_pagar_qr_detalle">Escanee el código del comercio y pague desde su cuenta</string>
     <string name="servicio_mis_pagos">Mis pagos</string>
-    <string name="servicio_pagos_empleado">Pagos QR y anulación</string>
+    <string name="servicio_pagos_empleado">Pagos QR de una cuenta</string>
     <string name="servicio_pagos_detalle">Historial de pagos con QR y comprobantes</string>
-    <string name="servicio_pagos_empleado_detalle">Consultar los pagos de una cuenta y anularlos</string>
+    <string name="servicio_pagos_empleado_detalle">Historial de pagos con QR de una cuenta y sus comprobantes</string>
     <string name="servicio_establecimientos">Establecimientos</string>
     <string name="servicio_establecimientos_detalle">Registrar comercios y ver su código QR</string>
     <string name="servicio_agencias">Agencias y rutas</string>
@@ -41,15 +41,50 @@
 
     <string name="campo_moneda">Moneda de destino</string>
     <string name="convertir">Convertir</string>
-    <string name="conversion_nota">La conversión es informativa: no modifica el saldo ni se guarda.</string>
-    <string name="dato_saldo_usd">Saldo (USD)</string>
-    <string name="dato_tasa">Tasa de cambio</string>
+    <!-- revisado y aprobado por Marcos Escobar: ECUD10, la conversión la calcula el servidor -->
+    <string name="conversion_nota">La conversión es informativa: no registra movimientos ni cambia el saldo.</string>
+    <string name="dato_tasa">Tasa USD → %1$s</string>
     <string name="dato_equivalente">Equivalente</string>
-    <string name="dato_fecha_tasa">Fecha de actualización</string>
-    <string name="conversion_desactualizada">El servicio de tasas no respondió: se muestra la última tasa conocida.</string>
+    <string name="dato_fecha_tasa">Fecha de la tasa</string>
+    <string name="dato_saldo_restante">Saldo que quedaría</string>
+    <string name="dato_proveedor">Proveedor</string>
+    <string name="transferir_este_monto">Transferir este monto</string>
+    <string name="op_moneda_recepcion">Moneda de recepción (opcional)</string>
+    <string name="op_moneda_recepcion_ayuda">Antes de confirmar verá el equivalente aproximado</string>
+    <string name="op_sin_conversion">Sin conversión (USD)</string>
+    <string name="op_equivalente_aproximado">Equivalente aproximado que recibe el destino: %1$s. El saldo se debita y se acredita en dólares.</string>
+    <string name="comp_enviado">Enviado</string>
+    <string name="comp_equivalente">Equivalente</string>
+    <string name="mov_equivalente">Equivalente %1$s</string>
 
     <string name="agencias_titulo">Agencias y rutas</string>
     <string name="permiso_ubicacion_negado">No se pudo obtener su ubicación</string>
+    <!-- revisado y aprobado por Marcos Escobar: ECUD7 y ECUD8 con osmdroid -->
+    <string name="agencias_mapa">Mapa de agencias EurekaBank</string>
+    <string name="osm_atribucion">© OpenStreetMap contributors</string>
+    <string name="osm_url_copyright" translatable="false">https://www.openstreetmap.org/copyright</string>
+    <string name="agencias_buscar">Buscar por ciudad o nombre</string>
+    <string name="agencias_mi_ubicacion">Usar mi ubicación</string>
+    <string name="agencias_elegir_origen">Elegir punto de partida</string>
+    <string name="agencias_origen_manual">Toque en el mapa su punto de partida</string>
+    <string name="agencias_usar_coordenadas">Usar coordenadas</string>
+    <string name="agencias_tocar_mapa">Tocar el mapa</string>
+    <string name="agencias_limpiar_filtro">Limpiar filtro</string>
+    <string name="agencias_buscando_ubicacion">Obteniendo su ubicación…</string>
+    <string name="agencias_con_ubicacion">Agencias de la más cercana a la más lejana</string>
+    <string name="agencias_origen_elegido">Distancias desde el punto de partida elegido</string>
+    <string name="agencias_a_distancia">%1$s · %2$s</string>
+    <string name="agencias_usted_aqui">Usted está aquí</string>
+    <string name="agencias_punto_partida">Punto de partida</string>
+    <string name="agencias_telefono">Teléfono</string>
+    <string name="agencias_correo">Correo</string>
+    <string name="agencias_horario">Horario</string>
+    <string name="agencias_servicios">Servicios</string>
+    <string name="agencias_linea_recta">Distancia en línea recta</string>
+    <string name="agencias_como_llegar">Cómo llegar</string>
+    <string name="agencias_recomendada">Recomendada</string>
+    <string name="agencias_mas_corta">Más corta</string>
+    <string name="agencias_indicaciones">Indicaciones</string>
 
     <string name="registrar">Registrar</string>
     <string name="registrar_agencia">Registrar agencia</string>
@@ -67,6 +102,7 @@
     <string name="activar">Activar</string>
     <string name="desactivar">Desactivar</string>
     <string name="lista_vacia">No hay registros</string>
+    <string name="pagos_vacio">La cuenta no tiene pagos con QR</string>
     <string name="cambiar_estado_pregunta">¿%1$s la agencia %2$s?</string>
 
     <string name="registrar_establecimiento">Registrar establecimiento</string>
@@ -87,6 +123,7 @@
     <string name="confirmar_pago_pregunta">¿Pagar %1$s a %2$s desde la cuenta %3$s?</string>
     <string name="pagar">Pagar</string>
     <string name="pago_realizado">Este pago ya fue realizado</string>
+    <string name="pago_exitoso">Pago realizado correctamente</string>
     <string name="nuevo_pago">Nuevo pago</string>
     <string name="ver_comprobante">Ver comprobante</string>
     <string name="comprobante_pago">Comprobante de pago</string>

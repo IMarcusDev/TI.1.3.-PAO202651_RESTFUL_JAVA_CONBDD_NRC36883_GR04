@@ -12,6 +12,10 @@ public final class RestConfig {
     public static final String RECURSO_CLIENTE = "Cliente";
     public static final String RECURSO_PAGO_QR = "PagoQr";
     public static final String RECURSO_AGENCIA = "Agencia";
+    // revisado y aprobado por Marcos Escobar
+    public static final String RECURSO_CONVERSION = "Conversion";
+    /** User-Agent propio para los teselas de OpenStreetMap y OSRM (política de uso de OSM). */
+    public static final String AGENTE_USUARIO = "EurekaBank-Movil/" + BuildConfig.VERSION_NAME + " (ESPE NRC36883)";
 
     /** RNF-007: el cliente deja de esperar a los 15 segundos. */
     public static final int TIEMPO_ESPERA_SEGUNDOS = 15;
