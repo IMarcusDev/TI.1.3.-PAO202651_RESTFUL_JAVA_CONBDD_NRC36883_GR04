@@ -3,6 +3,7 @@ package ec.edu.monster.modelos.repositorios;
 import ec.edu.monster.config.RestConfig;
 import ec.edu.monster.modelos.data.Comprobante;
 import ec.edu.monster.modelos.data.ConsultaMovimientos;
+import ec.edu.monster.modelos.data.Cotizacion;
 import ec.edu.monster.modelos.data.Cuenta;
 import ec.edu.monster.modelos.data.Equivalente;
 import ec.edu.monster.modelos.data.Movimiento;
@@ -14,17 +15,18 @@ import ec.edu.monster.modelos.interfaces.VerificadorRed;
 import ec.edu.monster.modelos.rest.RestConstructorPeticion;
 import ec.edu.monster.modelos.rest.RestLectorRespuesta;
 import ec.edu.monster.modelos.rest.RestTransporte;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-/** Recurso Movimiento: consultar (ECUD2) y deposito/retiro/transferencia (ECUD3). */
+/** Recurso Movimiento: consultar (ECUD2), deposito/retiro/transferencia (ECUD3) y cotizarTransferencia (ECUD3 FA11). */
 public class MovimientoRestRepositorio extends RepositorioRest implements MovimientoRepositorio {
 
     static final String NO_SE_PUDO_REGISTRAR = "No se pudo registrar la operación, intente nuevamente";
     // revisado y aprobado por Marcos Escobar
-    static final String OPERACION_CONVERSION = "registrarTransferenciaConversion";
+    static final String NO_SE_PUDO_COTIZAR = "No se pudo cotizar la transferencia";
 
     public MovimientoRestRepositorio(String urlBase, RestTransporte transporte, VerificadorRed red) {
         super(urlBase, RestConfig.RECURSO_MOVIMIENTO, transporte, red);
@@ -64,9 +66,12 @@ public class MovimientoRestRepositorio extends RepositorioRest implements Movimi
                         textoOVacio(registro.get("accion")),
                         decimal(registro.get("importe")),
                         textoOVacio(registro.get("cuentaReferencia")),
-                        // revisado y aprobado por Marcos Escobar: equivalente de una transferencia con conversión
+                        // revisado y aprobado por Marcos Escobar: contraparte de una transferencia entre
+                        // monedas; importe ya viene en la moneda de la cuenta consultada
                         Equivalente.de(registro.get("monedaDestino"), decimal(registro.get("importeConvertido")),
-                                decimal(registro.get("tasa")), registro.get("fechaTasa"))));
+                                decimal(registro.get("tasa")), registro.get("fechaTasa")),
+                        decimal(registro.get("importeOrigen")),
+                        textoOVacio(registro.get("monedaOrigen"))));
             }
 
             return Resultado.ok(new ConsultaMovimientos(datosCuenta, movimientos),
@@ -91,18 +96,58 @@ public class MovimientoRestRepositorio extends RepositorioRest implements Movimi
                 return fallo(respuesta, NO_SE_PUDO_REGISTRAR);
             }
 
-            Comprobante comprobante = new Comprobante(solicitud,
+            // revisado y aprobado por Marcos Escobar: una transferencia entre monedas también responde
+            // la moneda de origen, lo acreditado, la tasa y su fecha que aplicó el servidor
+            boolean conversion = verdadero(respuesta.texto("conversion"));
+            Comprobante comprobante = new Comprobante(solicitud.conMoneda(respuesta.texto("monedaOrigen")),
                     textoOVacio(respuesta.texto("numeroMovimiento")),
                     decimal(respuesta.texto("nuevoSaldo")),
                     new Date(),
-                    // revisado y aprobado por Marcos Escobar
-                    Equivalente.de(respuesta.texto("monedaDestino"), decimal(respuesta.texto("importeConvertido")),
-                            decimal(respuesta.texto("tasa")), respuesta.texto("fechaTasa")));
+                    conversion ? Equivalente.de(respuesta.texto("monedaDestino"),
+                            decimal(respuesta.texto("importeConvertido")),
+                            decimal(respuesta.texto("tasa")), respuesta.texto("fechaTasa")) : null);
             return Resultado.ok(comprobante, textoOVacio(respuesta.texto("mensaje")));
         } catch (Exception e) {
             // ECUD3 FA10: no se reintenta automáticamente para no duplicar movimientos.
             return Resultado.error(RestErrores.mensaje(e));
         }
+    }
+
+    // revisado y aprobado por Marcos Escobar
+    @Override
+    public Resultado<Cotizacion> cotizarTransferencia(String token, String cuentaOrigen, String cuentaDestino,
+                                                      BigDecimal importe) {
+        if (sinRed()) {
+            return Resultado.error(RestErrores.SIN_CONEXION);
+        }
+        try {
+            RestLectorRespuesta respuesta = enviar(peticion("cotizarTransferencia")
+                    .parametro("token", token)
+                    .parametro("cuentaOrigen", cuentaOrigen)
+                    .parametro("cuentaDestino", cuentaDestino)
+                    .parametro("importe", importe));
+            if (respuesta.estado() == null) {
+                return Resultado.error(RestErrores.RESPUESTA_INCOMPLETA);
+            }
+            if (!respuesta.estadoOk()) {
+                return fallo(respuesta, NO_SE_PUDO_COTIZAR);
+            }
+            BigDecimal cotizado = decimal(respuesta.texto("importe"));
+            return Resultado.ok(new Cotizacion(verdadero(respuesta.texto("conversion")),
+                    cotizado != null ? cotizado : importe,
+                    textoOVacio(respuesta.texto("monedaOrigen")),
+                    textoOVacio(respuesta.texto("monedaDestino")),
+                    decimal(respuesta.texto("importeConvertido")),
+                    decimal(respuesta.texto("tasa")),
+                    textoOVacio(respuesta.texto("fechaTasa"))), textoOVacio(respuesta.texto("mensaje")));
+        } catch (Exception e) {
+            return Resultado.error(RestErrores.mensaje(e));
+        }
+    }
+
+    // revisado y aprobado por Marcos Escobar: los booleanos llegan como "true" / "false"
+    private static boolean verdadero(String texto) {
+        return texto != null && "true".equalsIgnoreCase(texto.trim());
     }
 
     private RestConstructorPeticion peticionDe(String token, SolicitudOperacion solicitud) {
@@ -119,15 +164,8 @@ public class MovimientoRestRepositorio extends RepositorioRest implements Movimi
                                .parametro("clave", solicitud.getClave());
             case TRANSFERENCIA:
             default:
-                // revisado y aprobado por Marcos Escobar: con moneda de recepción, registrarTransferenciaConversion
-                if (solicitud.conConversion()) {
-                    return peticion(OPERACION_CONVERSION).parametro("token", token)
-                            .parametro("cuentaOrigen", solicitud.getCuenta())
-                            .parametro("cuentaDestino", solicitud.getCuentaDestino())
-                            .parametro("importe", solicitud.getImporte())
-                            .parametro("clave", solicitud.getClave())
-                            .parametro("monedaDestino", solicitud.getMonedaDestino());
-                }
+                // revisado y aprobado por Marcos Escobar: la conversión la decide el servidor por las
+                // monedas de las dos cuentas; ya no hay moneda de recepción
                 return peticion.parametro("cuentaOrigen", solicitud.getCuenta())
                                .parametro("cuentaDestino", solicitud.getCuentaDestino())
                                .parametro("importe", solicitud.getImporte())
