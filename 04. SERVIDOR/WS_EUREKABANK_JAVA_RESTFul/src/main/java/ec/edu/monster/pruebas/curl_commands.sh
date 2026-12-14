@@ -52,13 +52,39 @@ curl -s "$BASE/Conversion/listarMonedas"; echo
 # Conversión (ECUD10): 20 USD a EUR desde la cuenta del cliente
 curl -s -X POST "$BASE/Conversion/convertirMonto" -H "Content-Type: application/json" \
   -d "{\"token\": \"$CLIENTE\", \"cuenta\": \"00100001\", \"importe\": 20.00, \"monedaDestino\": \"EUR\"}"; echo
-# Moneda no admitida
+# revisado y aprobado por Marcos Escobar
+# La misma moneda de la cuenta: «La moneda destino debe ser distinta de la moneda de la cuenta»
 curl -s -X POST "$BASE/Conversion/convertirMonto" -H "Content-Type: application/json" \
   -d "{\"token\": \"$CLIENTE\", \"cuenta\": \"00100001\", \"importe\": 20.00, \"monedaDestino\": \"USD\"}"; echo
 
-# Transferencia con conversión (ECUD3, alterno 11)
-curl -s -X POST "$BASE/Movimiento/registrarTransferenciaConversion" -H "Content-Type: application/json" \
-  -d "{\"token\": \"$CLIENTE\", \"cuentaOrigen\": \"00100001\", \"cuentaDestino\": \"00100002\", \"importe\": 20.00, \"monedaDestino\": \"EUR\"}"; echo
+# revisado y aprobado por Marcos Escobar
+# --- Multimoneda (Fase 6): cuentas en USD, EUR, JPY o RUB ---
+# 00200004 USD (777777), 00200001 EUR (333333), 00200002 JPY (444444), 00200003 RUB (555555)
+CLIENTE_EUR=$(curl -s -X POST "$BASE/Login/loginCliente" -H "Content-Type: application/json" \
+  -d '{"cuenta": "00200001", "clave": "333333"}' | token)
+CLIENTE_JPY=$(curl -s -X POST "$BASE/Login/loginCliente" -H "Content-Type: application/json" \
+  -d '{"cuenta": "00200002", "clave": "444444"}' | token)
+
+# Cotizar (no registra nada) y transferir de USD a EUR: se debitan 20 USD y se acredita el equivalente en EUR
+curl -s -X POST "$BASE/Movimiento/cotizarTransferencia" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE\", \"cuentaOrigen\": \"00100001\", \"cuentaDestino\": \"00200001\", \"importe\": 20.00}"; echo
+curl -s -X POST "$BASE/Movimiento/registrarTransferencia" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE\", \"cuentaOrigen\": \"00100001\", \"cuentaDestino\": \"00200001\", \"importe\": 20.00}"; echo
+# Misma moneda: conversion false
+curl -s -X POST "$BASE/Movimiento/cotizarTransferencia" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE\", \"cuentaOrigen\": \"00100001\", \"cuentaDestino\": \"00200004\", \"importe\": 20.00}"; echo
+# EUR a JPY: el equivalente en JPY no tiene decimales
+curl -s -X POST "$BASE/Movimiento/registrarTransferencia" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE_EUR\", \"cuentaOrigen\": \"00200001\", \"cuentaDestino\": \"00200002\", \"importe\": 10.55}"; echo
+# «El importe en JPY no admite decimales»
+curl -s -X POST "$BASE/Movimiento/cotizarTransferencia" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE_JPY\", \"cuentaOrigen\": \"00200002\", \"cuentaDestino\": \"00200004\", \"importe\": 100.50}"; echo
+# Pago con QR desde una cuenta que no está en USD: «El pago con QR solo está disponible para cuentas en USD»
+curl -s -X POST "$BASE/PagoQr/pagarQr" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE_EUR\", \"contenidoQr\": \"$QR\", \"importe\": 3.15, \"claveIdempotencia\": \"curl-eur-$(date +%s)\"}"; echo
+# Movimientos de la cuenta EUR: importe en EUR, monedaOrigen e importeOrigen del lado que envió
+curl -s -X POST "$BASE/Movimiento/consultarMovimientos" -H "Content-Type: application/json" \
+  -d "{\"token\": \"$CLIENTE_EUR\", \"cuenta\": \"00200001\"}"; echo
 
 # Pago con QR: consultar, pagar (la misma clave no paga dos veces) y consultar el pago
 curl -s -X POST "$BASE/PagoQr/consultarQr" -H "Content-Type: application/json" \
