@@ -37,14 +37,15 @@ public final class Formatos {
         return LocalDateTime.now().format(FECHA_CORTA);
     }
 
-    /** Dollar amount as in the UI template, e.g. $ 1,250.50 (EurekaBank works only in USD). */
+    // revisado y aprobado por Marcos Escobar: sin «$» fijo, la cuenta puede estar en otra moneda
+    /** Amount as in the UI template, e.g. 1,250.50, without a currency symbol. */
     public static String dinero(BigDecimal valor) {
         if (valor == null) {
             return "";
         }
         // DecimalFormat is not thread-safe: a new instance per call
         DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
-        return "$ " + formato.format(valor);
+        return formato.format(valor);
     }
 
     /** Reference account of a movement, or "-" when it has none (UI template). */

@@ -141,7 +141,7 @@ class MovimientoServicioRestTest {
             assertEquals("00100001", historial.cuenta().numero());
             assertEquals("Ana Pérez", historial.cuenta().titular());
             assertEquals("USD", historial.cuenta().moneda());
-            assertEquals("$ 1,250.00", historial.cuenta().saldoFormateado());
+            assertEquals("1,250.00", historial.cuenta().saldoFormateado());
             assertEquals("ACTIVO", historial.cuenta().estado());
             assertEquals(2, historial.movimientos().size());
             // Newest first: the server sends 6 then 7.
@@ -150,7 +150,7 @@ class MovimientoServicioRestTest {
             assertEquals("03/11/2026 09:15", deposito.fecha());
             assertEquals("Depósito", deposito.tipo());
             assertTrue(deposito.esIngreso());
-            assertEquals("$ 100.00", deposito.importeFormateado());
+            assertEquals("100.00", deposito.importeFormateado());
             assertEquals("-", deposito.referencia());
             assertEquals("00100002", historial.movimientos().get(0).referencia());
             FakeRestServer.Peticion peticion = servidor.ultimaPeticion();
