@@ -45,11 +45,13 @@ public class ClienteWebService {
         "Consulta de cliente exitosa"
       );
       respuesta.setCliente(ClienteDTO.desde(titular));
+      // revisado y aprobado por Marcos Escobar: con la moneda de la cuenta.
       respuesta.setCuenta(new CuentaDTO(
         datos.getId(),
         titular.nombre() + " " + titular.apellido(),
         datos.getSaldo(),
-        datos.getEstado()
+        datos.getEstado(),
+        datos.getMoneda()
       ));
       return Response.ok(respuesta).build();
     } catch (SQLException e) {

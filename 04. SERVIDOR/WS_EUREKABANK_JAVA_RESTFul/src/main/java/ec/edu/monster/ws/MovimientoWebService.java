@@ -24,6 +24,8 @@ import ec.edu.monster.modelos.data.Usuario;
 import ec.edu.monster.modelos.dto.ConsultaMovimientosResponseDTO;
 import ec.edu.monster.modelos.dto.CuentaDTO;
 import ec.edu.monster.modelos.dto.MovimientoDTO;
+// revisado y aprobado por Marcos Escobar
+import ec.edu.monster.modelos.dto.CotizacionResponseDTO;
 import ec.edu.monster.modelos.dto.OperacionRequestDTO;
 import java.sql.SQLException;
 
@@ -172,7 +174,10 @@ public class MovimientoWebService {
         EstadosEnum.OK,
         "Consulta de movimientos exitosa"
       );
-      respuesta.setCuenta(new CuentaDTO(datos.getId(), titular.getNombre(), datos.getSaldo(), datos.getEstado()));
+      // revisado y aprobado por Marcos Escobar: con la moneda de la cuenta.
+      respuesta.setCuenta(new CuentaDTO(
+        datos.getId(), titular.getNombre(), datos.getSaldo(), datos.getEstado(), datos.getMoneda()
+      ));
       for (Movimiento m : MovimientoController.getMovimientosByUserId(dto.getCuenta()))
         respuesta.getMovimientos().add(MovimientoDTO.desde(m, dto.getCuenta()));
 
@@ -213,38 +218,47 @@ public class MovimientoWebService {
   }
 
   // revisado y aprobado por Marcos Escobar
-  // Transferencia con moneda de recepción (RQF-003.1): mismos campos que
-  // registrarTransferencia más monedaDestino.
+  // Cotización de una transferencia (ECUD3, alterno 11): mismos campos que
+  // registrarTransferencia sin la clave. No registra nada.
   @POST
-  @Path("/registrarTransferenciaConversion")
-  public Response registrarTransferenciaConversion(OperacionRequestDTO dto) {
+  @Path("/cotizarTransferencia")
+  public Response cotizarTransferencia(OperacionRequestDTO dto) {
     Sesion sesion = TokenService.getSesion(dto.getToken());
     if (sesion == null)
       return Response.status(Response.Status.UNAUTHORIZED)
-        .entity(new MovimientoResponseDTO(EstadosEnum.ERROR, MovimientoController.TOKEN_INVALIDO, 0))
+        .entity(new CotizacionResponseDTO(EstadosEnum.ERROR, MovimientoController.TOKEN_INVALIDO))
         .build();
 
     try {
-      Movimiento movimiento = MovimientoController.registrarConConversion(
-        sesion, dto.getCuentaOrigen(), dto.getCuentaDestino(), dto.getImporte(), dto.getClave(), dto.getMonedaDestino()
-      );
-      int numero = Integer.parseInt(movimiento.getId());
+      return Response.ok(CotizacionResponseDTO.desde(
+        MovimientoController.cotizar(sesion, dto.getCuentaOrigen(), dto.getCuentaDestino(), dto.getImporte())
+      )).build();
+    } catch (Exception e) {
+      return Response.status(Response.Status.BAD_REQUEST)
+        .entity(new CotizacionResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage()))
+        .build();
+    }
+  }
 
-      MovimientoResponseDTO respuesta = new MovimientoResponseDTO(
-        EstadosEnum.OK, "Transferencia registrada correctamente", numero
-      );
-      respuesta.setNumeroMovimiento(numero);
-      respuesta.setNuevoSaldo(MovimientoDTO.monto(movimiento.getNuevoSaldo()));
+  // revisado y aprobado por Marcos Escobar
+  // La transferencia siempre dice si hubo conversión; las monedas, la tasa y el equivalente
+  // solo van si la hubo.
+  private static MovimientoResponseDTO respuestaRegistro(Movimiento movimiento, String mensajeOk) {
+    int numero = Integer.parseInt(movimiento.getId());
+
+    MovimientoResponseDTO respuesta = new MovimientoResponseDTO(EstadosEnum.OK, mensajeOk, numero);
+    respuesta.setNumeroMovimiento(numero);
+    respuesta.setNuevoSaldo(MovimientoDTO.monto(movimiento.getNuevoSaldo()));
+    if (movimiento.getTipo().equals("TRANSFERENCIA"))
+      respuesta.setConversion(movimiento.getConversion() != null);
+    if (movimiento.getConversion() != null) {
+      respuesta.setMonedaOrigen(movimiento.getConversion().getMonedaOrigen());
       respuesta.setMonedaDestino(movimiento.getConversion().getMonedaDestino());
       respuesta.setTasa(movimiento.getConversion().getTasa());
       respuesta.setImporteConvertido(movimiento.getConversion().getImporteConvertido());
       respuesta.setFechaTasa(MovimientoDTO.fechaTasa(movimiento.getConversion().getFechaTasa()));
-      return Response.ok(respuesta).build();
-    } catch (Exception e) {
-      return Response.status(Response.Status.BAD_REQUEST)
-        .entity(new MovimientoResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage(), 0))
-        .build();
     }
+    return respuesta;
   }
 
   //revisado y aprovado por Marcos Escobar
@@ -265,12 +279,8 @@ public class MovimientoWebService {
       Movimiento movimiento = MovimientoController.registrar(
         sesion, tipo, cuentaOrigen, cuentaDestino, dto.getImporte(), dto.getClave()
       );
-      int numero = Integer.parseInt(movimiento.getId());
-
-      MovimientoResponseDTO respuesta = new MovimientoResponseDTO(EstadosEnum.OK, mensajeOk, numero);
-      respuesta.setNumeroMovimiento(numero);
-      respuesta.setNuevoSaldo(MovimientoDTO.monto(movimiento.getNuevoSaldo()));
-      return Response.ok(respuesta).build();
+      // revisado y aprobado por Marcos Escobar: misma respuesta que antes más la conversión.
+      return Response.ok(respuestaRegistro(movimiento, mensajeOk)).build();
     } catch (Exception e) {
       return Response.status(Response.Status.BAD_REQUEST)
         .entity(new MovimientoResponseDTO(EstadosEnum.ERROR, e.getLocalizedMessage(), 0))

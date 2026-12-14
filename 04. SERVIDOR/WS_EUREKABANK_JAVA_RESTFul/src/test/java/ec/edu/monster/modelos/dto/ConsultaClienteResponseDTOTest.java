@@ -33,14 +33,15 @@ class ConsultaClienteResponseDTOTest {
     ClienteDTO cliente = new ClienteDTO();
     cliente.setNombre("Juan");
     cliente.setApellido("Pérez");
-    CuentaDTO cuenta = new CuentaDTO("00100001", "Juan Pérez", 1250.5, "ACTIVO");
+    // revisado y aprobado por Marcos Escobar: la moneda es la de la cuenta.
+    CuentaDTO cuenta = new CuentaDTO("00100001", "Juan Pérez", 1250.5, "ACTIVO", "USD");
 
     respuesta.setCliente(cliente);
     respuesta.setCuenta(cuenta);
 
     assertSame(cliente, respuesta.getCliente());
     assertSame(cuenta, respuesta.getCuenta());
-    // The account reuses CuentaDTO: USD money with exactly two decimals.
+    // The account reuses CuentaDTO: its currency and money with exactly two decimals.
     assertEquals("USD", respuesta.getCuenta().getMoneda());
     assertEquals(new BigDecimal("1250.50"), respuesta.getCuenta().getSaldo());
     assertEquals("ACTIVO", respuesta.getCuenta().getEstadoCuenta());

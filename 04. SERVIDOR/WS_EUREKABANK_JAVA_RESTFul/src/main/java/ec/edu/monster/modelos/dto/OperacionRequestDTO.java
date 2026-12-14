@@ -19,7 +19,7 @@ public class OperacionRequestDTO {
   private BigDecimal importe;
   private String clave;
   // revisado y aprobado por Marcos Escobar
-  // registrarTransferenciaConversion y convertirMonto.
+  // convertirMonto (moneda a la que se convierte).
   private String monedaDestino;
 
   public OperacionRequestDTO() {
