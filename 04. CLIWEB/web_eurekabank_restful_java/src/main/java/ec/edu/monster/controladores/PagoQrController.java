@@ -35,6 +35,8 @@ import java.util.regex.Pattern;
  * instead of a form with a new key. Paying again needs a new scan.
  * The source account is the one in session; the server takes it from the token.
  * A 401 from the server (expired token) closes the web session and shows the login form again.
+ * revisado y aprobado por Marcos Escobar: when the account of the session is not in USD only the
+ * message «El pago con QR solo está disponible para cuentas en USD» is shown (vista = noDisponible).
  */
 @WebServlet(name = "PagoQrController", urlPatterns = {"/pago-qr"})
 public class PagoQrController extends HttpServlet {
@@ -76,6 +78,12 @@ public class PagoQrController extends HttpServlet {
     }
     response.setHeader("Cache-Control", "no-store");
     request.setAttribute("cuenta", cuentaCliente(session));
+    // revisado y aprobado por Marcos Escobar: only USD accounts pay with QR (the server checks too)
+    if (MonedaSesion.bloqueaPagoQr(session)) {
+      request.setAttribute("error", MonedaSesion.QR_SOLO_USD);
+      render(request, response, "noDisponible");
+      return;
+    }
 
     SolicitudesPagoQr solicitudes = solicitudes(session);
     String contenido = request.getParameter("contenido");
@@ -128,6 +136,12 @@ public class PagoQrController extends HttpServlet {
     }
     response.setHeader("Cache-Control", "no-store");
     request.setAttribute("cuenta", cuentaCliente(session));
+    // revisado y aprobado por Marcos Escobar: only USD accounts pay with QR (the server checks too)
+    if (MonedaSesion.bloqueaPagoQr(session)) {
+      request.setAttribute("error", MonedaSesion.QR_SOLO_USD);
+      render(request, response, "noDisponible");
+      return;
+    }
 
     SolicitudesPagoQr solicitudes = solicitudes(session);
     String solicitud = strip(request.getParameter("solicitud"));

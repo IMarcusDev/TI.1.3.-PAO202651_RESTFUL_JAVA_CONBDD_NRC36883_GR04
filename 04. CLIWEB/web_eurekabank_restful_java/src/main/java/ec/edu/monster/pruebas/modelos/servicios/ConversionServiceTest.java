@@ -91,7 +91,7 @@ class ConversionServiceTest {
     assertEquals("18.48", c.getImporteConvertidoFormateado());
     assertEquals("0.92404", c.getTasaFormateada());
     assertEquals("12/12/2026", c.getFechaTasaFormateada());
-    assertEquals("$ 480.00", c.getSaldoRestanteFormateado());
+    assertEquals("480.00 USD", c.getSaldoRestanteFormateado());
     assertEquals("Frankfurter", c.getProveedor());
     assertEquals("20.00 USD = 18.48 EUR (tasa 0.92404 al 12/12/2026). Valor referencial.",
         c.getResumen());

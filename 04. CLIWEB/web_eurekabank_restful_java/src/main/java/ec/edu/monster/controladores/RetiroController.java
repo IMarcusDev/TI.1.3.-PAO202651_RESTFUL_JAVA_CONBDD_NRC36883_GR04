@@ -23,6 +23,8 @@ import java.util.Map;
  * POST /retiro paso=confirmar  -> re-validates, calls the REST service and redirects (PRG)
  * The account key is only read on confirm: it is never put in the request, the view
  * or the session.
+ * revisado y aprobado por Marcos Escobar: amounts in the currency of the account (the one of the
+ * session for a Cliente; read with consultarMovimientos for an employee), without decimals in JPY.
  */
 @WebServlet(name = "RetiroController", urlPatterns = {"/retiro"})
 public class RetiroController extends HttpServlet {
@@ -69,6 +71,8 @@ public class RetiroController extends HttpServlet {
     if (cuentaCliente != null) {
       request.setAttribute("cuenta", cuentaCliente);
     }
+    // revisado y aprobado por Marcos Escobar: the amount label shows the currency of the session
+    request.setAttribute("monedaCuenta", MonedaSesion.de(session));
     render(request, response, "formulario");
   }
 
@@ -97,6 +101,11 @@ public class RetiroController extends HttpServlet {
 
     // Always validated, also on confirm: hidden fields can be tampered with
     MovimientoForm form = MovimientoForm.retiro(cuenta, importe);
+    // revisado y aprobado por Marcos Escobar: JPY without decimals and the code in the summary
+    if (form.isValido()) {
+      form.enMoneda(esCliente ? MonedaSesion.de(session)
+          : movimientoService.monedaDeCuenta(token, form.getCuenta()));
+    }
     if (!form.isValido()) {
       request.setAttribute("errores", form.getErrores());
       showForm(request, response, cuenta, importe);
@@ -143,7 +152,9 @@ public class RetiroController extends HttpServlet {
     comprobante.put("importe", form.getImporteFormateado());
     comprobante.put("idMovimiento", String.valueOf(resultado.numeroMovimiento()));
     if (resultado.nuevoSaldo() != null) {
-      comprobante.put("nuevoSaldo", MovimientoForm.formatearImporte(resultado.nuevoSaldo()));
+      // revisado y aprobado por Marcos Escobar: in the currency of the account
+      comprobante.put("nuevoSaldo",
+          MovimientoForm.formatearImporte(resultado.nuevoSaldo(), form.getMoneda()));
     }
     comprobante.put("fecha", LocalDateTime.now().format(FECHA));
     comprobante.put("mensaje", resultado.mensaje());
@@ -163,8 +174,10 @@ public class RetiroController extends HttpServlet {
   }
 
   // Form state keeping what the user typed
+  // revisado y aprobado por Marcos Escobar: the amount label shows the currency of the session
   private void showForm(HttpServletRequest request, HttpServletResponse response,
       String cuenta, String importe) throws ServletException, IOException {
+    request.setAttribute("monedaCuenta", MonedaSesion.de(request.getSession(false)));
     request.setAttribute("cuenta", cuenta);
     request.setAttribute("importe", importe);
     render(request, response, "formulario");

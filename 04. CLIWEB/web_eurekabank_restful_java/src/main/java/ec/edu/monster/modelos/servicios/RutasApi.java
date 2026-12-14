@@ -48,10 +48,14 @@ package ec.edu.monster.modelos.servicios;
  * POST api/Conversion/convertirMonto       {"token","cuenta","importe","monedaDestino"}
  *      -> {"estado","mensaje","importe","monedaOrigen","monedaDestino","tasa","importeConvertido",
  *          "fechaTasa","saldoRestante","proveedor"}
- * POST api/Movimiento/registrarTransferenciaConversion {"token","cuentaOrigen","cuentaDestino",
- *      "importe","clave","monedaDestino"} -> {"estado","mensaje","numeroMovimiento","nuevoSaldo",
- *      "monedaDestino","tasa","importeConvertido","fechaTasa"}
- * Movements of consultarMovimientos may carry monedaDestino, importeConvertido, tasa, fechaTasa.
+ * (revisado y aprobado por Marcos Escobar: multicurrency accounts, Fase 6)
+ * POST api/Movimiento/cotizarTransferencia {"token","cuentaOrigen","cuentaDestino","importe"}
+ *      -> {"estado","mensaje","conversion","importe","monedaOrigen","monedaDestino","tasa",
+ *          "fechaTasa","importeConvertido","proveedor"} (nothing is stored)
+ * registrarTransferencia between accounts of different currencies also answers "conversion",
+ * "monedaOrigen", "monedaDestino", "tasa", "importeConvertido" and "fechaTasa"; the cuenta of
+ * consultarMovimientos carries its "moneda" and the movements may carry "importeOrigen",
+ * "monedaOrigen", "importeConvertido", "monedaDestino", "tasa" and "fechaTasa".
  * </pre>
  */
 public final class RutasApi {
@@ -82,8 +86,8 @@ public final class RutasApi {
   // revisado y aprobado por Marcos Escobar
   public static final String LISTAR_MONEDAS = "api/Conversion/listarMonedas";
   public static final String CONVERTIR_MONTO = "api/Conversion/convertirMonto";
-  public static final String REGISTRAR_TRANSFERENCIA_CONVERSION =
-      "api/Movimiento/registrarTransferenciaConversion";
+  // revisado y aprobado por Marcos Escobar: multicurrency accounts (Fase 6)
+  public static final String COTIZAR_TRANSFERENCIA = "api/Movimiento/cotizarTransferencia";
 
   private RutasApi() {
     // Constants only

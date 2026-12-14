@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import ec.edu.monster.modelos.dto.EstadosEnum;
 import ec.edu.monster.modelos.dto.LoginResultado;
 import ec.edu.monster.modelos.servicios.LoginService;
+import ec.edu.monster.modelos.servicios.MovimientoService;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,7 +32,9 @@ class LoginControllerTest {
   private static final String TOKEN = "token-de-prueba";
 
   private final LoginService loginService = mock(LoginService.class);
-  private final LoginController controller = new LoginController(loginService);
+  // revisado y aprobado por Marcos Escobar: reads the currency of the Cliente account
+  private final MovimientoService movimientoService = mock(MovimientoService.class);
+  private final LoginController controller = new LoginController(loginService, movimientoService);
   private final HttpServletRequest request = mock(HttpServletRequest.class);
   private final HttpServletResponse response = mock(HttpServletResponse.class);
   private final RequestDispatcher dispatcher = mock(RequestDispatcher.class);
@@ -152,6 +155,51 @@ class LoginControllerTest {
     verify(newSession).setAttribute("cuenta", "00100001");
     verify(response).sendRedirect("/web_eurekabank_restful_java/menu");
     verify(dispatcher, never()).forward(request, response);
+  }
+
+  // ---------- revisado y aprobado por Marcos Escobar: currency of the Cliente account (D8) ----------
+
+  private void givenClienteLogin(String cuenta) {
+    when(request.getParameter("tipo")).thenReturn("cliente");
+    when(request.getParameter("username")).thenReturn(cuenta);
+    when(request.getParameter("password")).thenReturn("333333");
+    when(loginService.loginCliente(cuenta, "333333")).thenReturn(new LoginResultado(
+        EstadosEnum.OK, "Ingreso de sesión exitoso", "tc2", "Lucía Paredes", "Cliente"));
+  }
+
+  @Test
+  void clienteLoginStoresTheCurrencyOfTheAccount() throws Exception {
+    givenClienteLogin("00200001");
+    when(movimientoService.monedaDeCuenta("tc2", "00200001")).thenReturn("EUR");
+
+    controller.doPost(request, response);
+
+    verify(newSession).setAttribute("moneda", "EUR");
+    verify(response).sendRedirect("/web_eurekabank_restful_java/menu");
+  }
+
+  @Test
+  void clienteLoginWithoutCurrencyStoresNothing() throws Exception {
+    givenClienteLogin("00200001");
+    when(movimientoService.monedaDeCuenta("tc2", "00200001")).thenReturn(null);
+
+    controller.doPost(request, response);
+
+    verify(newSession, never()).setAttribute(eq("moneda"), any());
+    verify(response).sendRedirect("/web_eurekabank_restful_java/menu");
+  }
+
+  @Test
+  void employeeLoginDoesNotReadAnyCurrency() throws Exception {
+    when(request.getParameter("username")).thenReturn("cajero");
+    when(request.getParameter("password")).thenReturn("cajero123");
+    when(loginService.login("cajero", "cajero123")).thenReturn(new LoginResultado(
+        EstadosEnum.OK, "Ingreso de sesión exitoso", TOKEN, "Cajero", "Empleado"));
+
+    controller.doPost(request, response);
+
+    verifyNoInteractions(movimientoService);
+    verify(newSession, never()).setAttribute(eq("moneda"), any());
   }
 
   @Test

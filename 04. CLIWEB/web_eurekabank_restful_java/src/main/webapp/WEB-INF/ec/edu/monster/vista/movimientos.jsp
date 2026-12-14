@@ -110,7 +110,8 @@
                                                 <td class="text-right"><c:out value="${m.importeFormateado}"/>
                                                     <%-- revisado y aprobado por Marcos Escobar: transfer with conversion --%>
                                                     <c:if test="${not empty m.equivalente}">
-                                                        <span class="history__equivalent">Equivalente <c:out value="${m.equivalente}"/></span>
+                                                        <%-- revisado y aprobado por Marcos Escobar: counterpart of a transfer between currencies --%>
+                                                        <span class="history__equivalent"><c:out value="${m.equivalente}"/></span>
                                                     </c:if>
                                                 </td>
                                                 <td><c:out value="${m.referencia}"/></td>

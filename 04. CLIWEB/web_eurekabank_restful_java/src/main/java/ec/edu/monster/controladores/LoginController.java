@@ -3,6 +3,7 @@ package ec.edu.monster.controladores;
 import ec.edu.monster.modelos.dto.EstadosEnum;
 import ec.edu.monster.modelos.dto.LoginResultado;
 import ec.edu.monster.modelos.servicios.LoginService;
+import ec.edu.monster.modelos.servicios.MovimientoService;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -31,6 +32,8 @@ public class LoginController extends HttpServlet {
 
   // Model: the only class that talks to the REST login routes
   private final transient LoginService loginService;
+  // revisado y aprobado por Marcos Escobar: reads the currency of the Cliente account (D8)
+  private final transient MovimientoService movimientoService;
 
   public LoginController() {
     this(new LoginService());
@@ -38,7 +41,13 @@ public class LoginController extends HttpServlet {
 
   // Used by the tests to inject a mock model
   LoginController(LoginService loginService) {
+    this(loginService, new MovimientoService());
+  }
+
+  // revisado y aprobado por Marcos Escobar: used by the tests to inject both mock models
+  LoginController(LoginService loginService, MovimientoService movimientoService) {
     this.loginService = loginService;
+    this.movimientoService = movimientoService;
   }
 
   @Override
@@ -90,6 +99,13 @@ public class LoginController extends HttpServlet {
     session.setAttribute("tipoUsuario", resultado.tipoUsuario());
     if (esCliente) {
       session.setAttribute("cuenta", identificador);
+      // revisado y aprobado por Marcos Escobar: loginCliente does not return the currency, so it
+      // is read once from consultarMovimientos; if it cannot be read the screens show no code
+      // and the server validates as always
+      String moneda = movimientoService.monedaDeCuenta(resultado.token(), identificador);
+      if (moneda != null) {
+        session.setAttribute(MonedaSesion.ATRIBUTO, moneda);
+      }
     }
 
     // Redirect (not forward): a browser refresh will not resend the password

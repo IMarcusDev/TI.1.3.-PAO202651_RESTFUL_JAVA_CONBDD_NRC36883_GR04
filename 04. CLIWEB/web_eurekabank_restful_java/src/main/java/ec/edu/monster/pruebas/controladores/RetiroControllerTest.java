@@ -54,6 +54,10 @@ class RetiroControllerTest {
     when(request.getContextPath()).thenReturn(CTX);
     when(request.getSession(false)).thenReturn(session);
     when(session.getAttribute("token")).thenReturn("abc123");
+    // revisado y aprobado por Marcos Escobar: currency of the account (session for a Cliente,
+    // read from the server for an employee)
+    when(session.getAttribute("moneda")).thenReturn("USD");
+    when(service.monedaDeCuenta(anyString(), anyString())).thenReturn("USD");
   }
 
   private void params(String paso, String cuenta, String importe, String clave) {
@@ -138,10 +142,11 @@ class RetiroControllerTest {
     verify(request).setAttribute("vista", "confirmacion");
     verify(request).setAttribute("cuenta", "00100001");
     verify(request).setAttribute("importe", "150");
-    verify(request).setAttribute("importeFormateado", "$ 150.00");
+    verify(request).setAttribute("importeFormateado", "150.00 USD");
     verify(request, never()).setAttribute(eq("errores"), any());
     verify(dispatcher).forward(request, response);
-    verifyNoInteractions(service);
+    // revisado y aprobado por Marcos Escobar: only the currency of the account is read
+    verify(service, never()).retiro(anyString(), anyString(), any(), any());
   }
 
   @Test
@@ -188,11 +193,12 @@ class RetiroControllerTest {
     verify(request).setAttribute("vista", "confirmacion");
     verify(request).setAttribute("cuenta", "00100001");
     verify(request).setAttribute("importe", "150");
-    verify(request).setAttribute("importeFormateado", "$ 150.00");
+    verify(request).setAttribute("importeFormateado", "150.00 USD");
     verify(request, never()).setAttribute(eq("clave"), any());
     verify(dispatcher).forward(request, response);
     verify(response, never()).sendRedirect(anyString());
-    verifyNoInteractions(service);
+    // revisado y aprobado por Marcos Escobar: only the currency of the account is read
+    verify(service, never()).retiro(anyString(), anyString(), any(), any());
   }
 
   @Test
@@ -212,9 +218,9 @@ class RetiroControllerTest {
     Map<String, String> c = comprobante.getValue();
     assertEquals("Retiro", c.get("operacion"));
     assertEquals("00100001", c.get("cuenta"));
-    assertEquals("$ 150.50", c.get("importe"));
+    assertEquals("150.50 USD", c.get("importe"));
     assertEquals("42", c.get("idMovimiento"));
-    assertEquals("$ 849.50", c.get("nuevoSaldo"));
+    assertEquals("849.50 USD", c.get("nuevoSaldo"));
     assertEquals("Retiro registrado", c.get("mensaje"));
     assertNotNull(c.get("fecha"));
     assertFalse(c.containsKey("clave"));
@@ -309,7 +315,7 @@ class RetiroControllerTest {
 
     verify(request).setAttribute("cuenta", "00100001");
     verify(request).setAttribute("importe", "50");
-    verify(request).setAttribute("importeFormateado", "$ 50.00");
+    verify(request).setAttribute("importeFormateado", "50.00 USD");
     verify(request).setAttribute("vista", "confirmacion");
     verify(dispatcher).forward(request, response);
   }

@@ -21,6 +21,8 @@ import java.util.Map;
  * POST /deposito paso=revisar    -> validates and shows the confirmation
  * POST /deposito paso=editar     -> back to the form keeping the values
  * POST /deposito paso=confirmar  -> re-validates, calls the REST service and redirects (PRG)
+ * revisado y aprobado por Marcos Escobar: amounts in the currency of the account, read with
+ * consultarMovimientos (without decimals in JPY).
  */
 @WebServlet(name = "DepositoController", urlPatterns = {"/deposito"})
 public class DepositoController extends HttpServlet {
@@ -87,6 +89,11 @@ public class DepositoController extends HttpServlet {
 
     // Always validated, also on confirm: hidden fields can be tampered with
     MovimientoForm form = MovimientoForm.deposito(cuenta, importe);
+    // revisado y aprobado por Marcos Escobar: currency of the account (consultarMovimientos), so the
+    // summary says "30,000 JPY" and a JPY amount with decimals is not sent
+    if (form.isValido()) {
+      form.enMoneda(movimientoService.monedaDeCuenta(token, form.getCuenta()));
+    }
     if (!form.isValido()) {
       request.setAttribute("errores", form.getErrores());
       showForm(request, response, cuenta, importe);
@@ -127,7 +134,9 @@ public class DepositoController extends HttpServlet {
     comprobante.put("importe", form.getImporteFormateado());
     comprobante.put("idMovimiento", String.valueOf(resultado.numeroMovimiento()));
     if (resultado.nuevoSaldo() != null) {
-      comprobante.put("nuevoSaldo", MovimientoForm.formatearImporte(resultado.nuevoSaldo()));
+      // revisado y aprobado por Marcos Escobar: in the currency of the account
+      comprobante.put("nuevoSaldo",
+          MovimientoForm.formatearImporte(resultado.nuevoSaldo(), form.getMoneda()));
     }
     comprobante.put("fecha", LocalDateTime.now().format(FECHA));
     comprobante.put("mensaje", resultado.mensaje());

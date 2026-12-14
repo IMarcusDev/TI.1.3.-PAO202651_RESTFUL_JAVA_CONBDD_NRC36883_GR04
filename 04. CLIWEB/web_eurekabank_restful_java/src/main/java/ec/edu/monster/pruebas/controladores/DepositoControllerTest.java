@@ -52,6 +52,10 @@ class DepositoControllerTest {
     when(request.getContextPath()).thenReturn(CTX);
     when(request.getSession(false)).thenReturn(session);
     when(session.getAttribute("token")).thenReturn("abc123");
+    // revisado y aprobado por Marcos Escobar: currency of the account (session for a Cliente,
+    // read from the server for an employee)
+    when(session.getAttribute("moneda")).thenReturn("USD");
+    when(service.monedaDeCuenta(anyString(), anyString())).thenReturn("USD");
     when(session.getAttribute("username")).thenReturn("jperez");
   }
 
@@ -117,13 +121,14 @@ class DepositoControllerTest {
     verify(request).setAttribute("vista", "confirmacion");
     verify(request).setAttribute("cuenta", "0004");
     verify(request).setAttribute("importe", "100");
-    verify(request).setAttribute("importeFormateado", "$ 100.00");
+    verify(request).setAttribute("importeFormateado", "100.00 USD");
     // The server takes the employee from the token: the form never asks for it
     verify(request, never()).getParameter("empleado");
     verify(request, never()).setAttribute(eq("empleado"), any());
     verify(request, never()).setAttribute(eq("errores"), any());
     verify(dispatcher).forward(request, response);
-    verifyNoInteractions(service);
+    // revisado y aprobado por Marcos Escobar: only the currency of the account is read
+    verify(service, never()).deposito(anyString(), anyString(), any());
   }
 
   @Test
@@ -210,9 +215,9 @@ class DepositoControllerTest {
     // The receipt shows who is logged in: the server took the employee from the token
     assertEquals("jperez", c.get("empleado"));
     assertEquals("0004", c.get("cuenta"));
-    assertEquals("$ 100.00", c.get("importe"));
+    assertEquals("100.00 USD", c.get("importe"));
     assertEquals("7", c.get("idMovimiento"));
-    assertEquals("$ 1,350.50", c.get("nuevoSaldo"));
+    assertEquals("1,350.50 USD", c.get("nuevoSaldo"));
     assertEquals("Depósito registrado", c.get("mensaje"));
     assertNotNull(c.get("fecha"));
     verify(response).sendRedirect(CTX + "/deposito");

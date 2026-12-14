@@ -69,8 +69,9 @@ public record HistorialCuenta(
   public record CuentaConsultada(
       String numero, String titular, String moneda, BigDecimal saldo, String estado) {
 
+    // revisado y aprobado por Marcos Escobar: in the currency of the account (JPY without decimals)
     public String saldoFormateado() {
-      return Formatos.dinero(saldo);
+      return Formatos.dinero(saldo, moneda);
     }
 
     public String getNumero() {
@@ -99,7 +100,8 @@ public record HistorialCuenta(
   }
 
   /** One movement row: number and date already formatted, amount as a BigDecimal. */
-  // revisado y aprobado por Marcos Escobar: equivalente of a transfer with conversion ("" if none)
+  // revisado y aprobado por Marcos Escobar: equivalente is the counterpart of a transfer between
+  // currencies ("" if none) and moneda the currency of the queried account (importe is in it)
   public record MovimientoConsultado(
       String numero,
       String fecha,
@@ -107,7 +109,8 @@ public record HistorialCuenta(
       String accion,
       BigDecimal importe,
       String referencia,
-      String equivalente) {
+      String equivalente,
+      String moneda) {
 
     /** Movement without conversion. */
     public MovimientoConsultado(String numero, String fecha, String tipo, String accion,
@@ -115,13 +118,21 @@ public record HistorialCuenta(
       this(numero, fecha, tipo, accion, importe, referencia, "");
     }
 
-    /** e.g. "18.48 EUR (tasa 0.92404 al 12/12/2026)", or empty. */
+    // revisado y aprobado por Marcos Escobar
+    /** Movement of a USD account. */
+    public MovimientoConsultado(String numero, String fecha, String tipo, String accion,
+        BigDecimal importe, String referencia, String equivalente) {
+      this(numero, fecha, tipo, accion, importe, referencia, equivalente, "USD");
+    }
+
+    /** e.g. "Enviado 20.00 USD → recibido 17.25 EUR, tasa 0.8625 al 11/12/2026", or empty. */
     public String getEquivalente() {
       return equivalente == null ? "" : equivalente;
     }
 
+    // revisado y aprobado por Marcos Escobar: in the currency of the queried account
     public String importeFormateado() {
-      return Formatos.dinero(importe);
+      return Formatos.dinero(importe, moneda);
     }
 
     public boolean esIngreso() {

@@ -11,9 +11,11 @@
     comprobante  -> receipt; comprobante (map: operacion, origen, destino, importe,
                     idMovimiento, nuevoSaldo (optional), fecha, mensaje)
   The account key input is always rendered empty: the key never comes back from the server.
-  revisado y aprobado por Marcos Escobar: monedas (server currencies) and moneda feed the optional
-  "Moneda de recepción" selector; conversion (approximate equivalent) is shown on the confirmation;
-  the receipt adds, with conversion, enviado + equivalente.
+  revisado y aprobado por Marcos Escobar: the confirmation shows the quote of the server
+  (cotizacion: with conversion, "Recibirá 17.25 EUR (tasa 0.8625 al 11/12/2026)") and keeps
+  monedaOrigen hidden; the receipt adds, with conversion, acreditado + tasa. monedaCuenta
+  (currency of the Cliente session) labels the amount. There is no "Moneda de recepción": the
+  destination account defines it.
   Every dynamic value is escaped (c:out / fn:escapeXml).
   Design: Figma "EurekaBank - Plantillas UI", frames "Web · Transferencia (Empleado)",
   "Web · Confirmación" and "Web · Comprobante".
@@ -52,11 +54,16 @@
                         <div class="receipt__row"><dt>Operación</dt><dd><c:out value="${comprobante.operacion}"/></dd></div>
                         <div class="receipt__row"><dt>Cuenta de origen</dt><dd><c:out value="${comprobante.origen}"/></dd></div>
                         <div class="receipt__row"><dt>Cuenta de destino</dt><dd><c:out value="${comprobante.destino}"/></dd></div>
-                        <div class="receipt__row"><dt>Importe</dt><dd><c:out value="${comprobante.importe}"/></dd></div>
-                        <c:if test="${not empty comprobante.equivalente}">
-                            <div class="receipt__row"><dt>Enviado</dt><dd><c:out value="${comprobante.enviado}"/></dd></div>
-                            <div class="receipt__row"><dt>Equivalente</dt><dd><c:out value="${comprobante.equivalente}"/></dd></div>
-                        </c:if>
+                        <c:choose>
+                            <c:when test="${not empty comprobante.acreditado}">
+                                <div class="receipt__row"><dt>Importe debitado</dt><dd><c:out value="${comprobante.importe}"/></dd></div>
+                                <div class="receipt__row"><dt>Importe acreditado</dt><dd><c:out value="${comprobante.acreditado}"/></dd></div>
+                                <div class="receipt__row"><dt>Tasa</dt><dd><c:out value="${comprobante.tasa}"/></dd></div>
+                            </c:when>
+                            <c:otherwise>
+                                <div class="receipt__row"><dt>Importe</dt><dd><c:out value="${comprobante.importe}"/></dd></div>
+                            </c:otherwise>
+                        </c:choose>
                         <div class="receipt__row"><dt>N.º de movimiento</dt><dd><c:out value="${comprobante.idMovimiento}"/></dd></div>
                         <c:if test="${not empty comprobante.nuevoSaldo}">
                             <div class="receipt__row"><dt>Nuevo saldo</dt><dd><c:out value="${comprobante.nuevoSaldo}"/></dd></div>
@@ -86,13 +93,16 @@
                         ¿Transferir <strong><c:out value="${importeFormateado}"/></strong>
                         de la cuenta <strong><c:out value="${origen}"/></strong>
                         a la cuenta <strong><c:out value="${destino}"/></strong>?
+                        <c:if test="${cotizacion.conversion}">
+                            Recibirá <strong><c:out value="${cotizacion.importeConvertidoFormateado}"/></strong>
+                            (tasa <c:out value="${cotizacion.tasaFormateada}"/> al <c:out value="${cotizacion.fechaTasaFormateada}"/>).
+                        </c:if>
                     </p>
-                    <c:if test="${not empty conversion}">
+                    <c:if test="${cotizacion.conversion}">
                         <p class="conversion-note">
-                            Equivalente aproximado que recibe el destino:
-                            <strong><c:out value="${conversion.importeConvertidoFormateado}"/> <c:out value="${conversion.monedaDestino}"/></strong>
-                            (tasa <c:out value="${conversion.tasaFormateada}"/> al <c:out value="${conversion.fechaTasaFormateada}"/>).
-                            El saldo se debita y se acredita en dólares.
+                            Se debita en <c:out value="${cotizacion.monedaOrigen}"/> y la cuenta de destino recibe
+                            <c:out value="${cotizacion.monedaDestino}"/>. Si la tasa cambia antes de confirmar,
+                            el comprobante muestra la que se aplicó.
                         </p>
                     </c:if>
                     <%-- Hidden values are validated again by the controller --%>
@@ -101,7 +111,7 @@
                         <input type="hidden" name="origen" value="${fn:escapeXml(origen)}">
                         <input type="hidden" name="destino" value="${fn:escapeXml(destino)}">
                         <input type="hidden" name="importe" value="${fn:escapeXml(importe)}">
-                        <input type="hidden" name="moneda" value="${fn:escapeXml(moneda)}">
+                        <input type="hidden" name="monedaOrigen" value="${fn:escapeXml(monedaOrigen)}">
 
                         <%-- Required by the server for an employee transfer; no value attribute on purpose --%>
                         <c:if test="${sessionScope.tipoUsuario ne 'Cliente'}">
@@ -158,7 +168,8 @@
                     </div>
 
                     <div class="field">
-                        <label class="field__label" for="importe">Importe</label>
+                        <%-- revisado y aprobado por Marcos Escobar: currency of the account of the session --%>
+                        <label class="field__label" for="importe">Importe<c:if test="${not empty monedaCuenta}"> (<c:out value="${monedaCuenta}"/>)</c:if></label>
                         <input class="field__input${not empty errores.importe ? ' field__input--error' : ''}"
                                type="text" id="importe" name="importe" inputmode="decimal"
                                value="${fn:escapeXml(importe)}" placeholder="0.00" autocomplete="off" required
@@ -169,22 +180,13 @@
                                 <span id="importe-message" class="field__message field__message--error"><c:out value="${errores.importe}"/></span>
                             </c:when>
                             <c:otherwise>
-                                <span id="importe-message" class="field__message">Mayor que 0, máximo 2 decimales</span>
+                                <span id="importe-message" class="field__message">${monedaCuenta eq 'JPY' ? 'Mayor que 0, sin decimales' : 'Mayor que 0, máximo 2 decimales'}</span>
                             </c:otherwise>
                         </c:choose>
                     </div>
 
-                    <%-- revisado y aprobado por Marcos Escobar: optional receiving currency (ECUD3, alternative flow 11) --%>
-                    <div class="field">
-                        <label class="field__label" for="moneda">Moneda de recepción (opcional)</label>
-                        <select class="field__input" id="moneda" name="moneda" aria-describedby="moneda-message">
-                            <option value="">USD (sin conversión)</option>
-                            <c:forEach var="m" items="${monedas}">
-                                <option value="${fn:escapeXml(m.codigo)}"<c:if test="${m.codigo eq moneda}"> selected</c:if>><c:out value="${m.etiqueta}"/></option>
-                            </c:forEach>
-                        </select>
-                        <span id="moneda-message" class="field__message">Antes de confirmar verá el equivalente aproximado</span>
-                    </div>
+                    <%-- revisado y aprobado por Marcos Escobar: the destination account defines the currency it receives --%>
+                    <p class="field__message">Si la cuenta de destino tiene otra moneda, antes de confirmar verá cuánto recibirá.</p>
 
                     <div class="op-actions">
                         <a class="btn btn--secondary" href="${ctx}/menu">Cancelar</a>

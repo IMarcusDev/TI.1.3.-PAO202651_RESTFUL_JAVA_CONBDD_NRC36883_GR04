@@ -1,6 +1,7 @@
 package ec.edu.monster.modelos.servicios;
 
 import ec.edu.monster.config.WsConfig;
+import ec.edu.monster.modelos.dto.Cotizacion;
 import ec.edu.monster.modelos.dto.DatosCliente;
 import ec.edu.monster.modelos.dto.EstadosEnum;
 import ec.edu.monster.modelos.dto.Formatos;
@@ -67,19 +68,41 @@ public class MovimientoService {
 
   // revisado y aprobado por Marcos Escobar
   /**
-   * Transfer whose destination receives the equivalent in monedaDestino (ECUD3, alternative flow
-   * 11): the server moves dollars and stores the conversion with its rate.
+   * Quote of a transfer (ECUD3, alternative flow 11): the server validates it like the transfer
+   * (without the key) and, between accounts of different currencies, answers the rate, its date
+   * and the amount the destination will receive. Nothing is stored.
    */
-  public MovimientoResultado transferenciaConversion(String token, String cuentaOrigen,
-      String cuentaDestino, BigDecimal importe, String clave, String monedaDestino) {
+  public Cotizacion cotizarTransferencia(String token, String cuentaOrigen, String cuentaDestino,
+      BigDecimal importe) {
     JSONObject cuerpo = new JSONObject()
         .put("token", token)
         .put("cuentaOrigen", cuentaOrigen)
         .put("cuentaDestino", cuentaDestino)
-        .put("importe", importe)
-        .put("clave", clave)
-        .put("monedaDestino", monedaDestino);
-    return call(RutasApi.REGISTRAR_TRANSFERENCIA_CONVERSION, cuerpo);
+        .put("importe", importe);
+    ClienteRest.Respuesta respuesta = cliente.post(baseUrl + "/" + RutasApi.COTIZAR_TRANSFERENCIA, cuerpo);
+    if (!respuesta.ok()) {
+      return Cotizacion.error(respuesta.estado(), respuesta.mensaje());
+    }
+    JSONObject json = respuesta.json();
+    return new Cotizacion(EstadosEnum.OK, respuesta.mensaje(), json.optBoolean("conversion", false),
+        json.optBigDecimal("importe", null), json.optString("monedaOrigen", ""),
+        json.optString("monedaDestino", ""), json.optBigDecimal("tasa", null),
+        json.optString("fechaTasa", ""), json.optBigDecimal("importeConvertido", null));
+  }
+
+  // revisado y aprobado por Marcos Escobar
+  /**
+   * Currency of an account (USD, EUR, JPY or RUB) taken from consultarMovimientos, or null when
+   * it cannot be read (unknown account, no connection, expired session...): the caller then shows
+   * no code and the server validates as always.
+   */
+  public String monedaDeCuenta(String token, String cuenta) {
+    HistorialCuenta historial = consultarMovimientos(token, cuenta);
+    if (historial.estado() != EstadosEnum.OK || historial.getCuenta() == null) {
+      return null;
+    }
+    String moneda = Formatos.codigo(historial.getCuenta().getMoneda());
+    return moneda.isEmpty() ? null : moneda;
   }
 
   public HistorialCuenta consultarMovimientos(String token, String cuenta) {
@@ -91,11 +114,13 @@ public class MovimientoService {
       return HistorialCuenta.fallo(respuesta.estado(), respuesta.mensaje());
     }
     JSONObject json = respuesta.json();
+    HistorialCuenta.CuentaConsultada datosCuenta = cuenta(json.optJSONObject("cuenta"));
+    // revisado y aprobado por Marcos Escobar: every amount is in the currency of the account
     return new HistorialCuenta(
         EstadosEnum.OK,
         respuesta.mensaje(),
-        cuenta(json.optJSONObject("cuenta")),
-        movimientos(json.optJSONArray("movimientos")));
+        datosCuenta,
+        movimientos(json.optJSONArray("movimientos"), Formatos.codigo(datosCuenta.moneda())));
   }
 
   private static HistorialCuenta.CuentaConsultada cuenta(JSONObject datos) {
@@ -139,7 +164,9 @@ public class MovimientoService {
         datos.optString("estadoCliente", ""));
   }
 
-  private static List<HistorialCuenta.MovimientoConsultado> movimientos(JSONArray datos) {
+  // revisado y aprobado por Marcos Escobar: moneda is the currency of the queried account
+  private static List<HistorialCuenta.MovimientoConsultado> movimientos(JSONArray datos,
+      String moneda) {
     List<HistorialCuenta.MovimientoConsultado> filas = new ArrayList<>();
     if (datos == null) {
       return filas;
@@ -156,7 +183,13 @@ public class MovimientoService {
           mov.optString("accion", ""),
           mov.optBigDecimal("importe", null),
           Formatos.referencia(mov.optString("cuentaReferencia", "")),
-          equivalente(mov)));
+          // revisado y aprobado por Marcos Escobar: counterpart of a transfer between currencies;
+          // importe is already in the currency of the queried account
+          Formatos.contraparte(mov.optBigDecimal("importeOrigen", null),
+              mov.optString("monedaOrigen", ""), mov.optBigDecimal("importeConvertido", null),
+              mov.optString("monedaDestino", ""), mov.optBigDecimal("tasa", null),
+              mov.optString("fechaTasa", "")),
+          moneda));
     }
     return filas;
   }
@@ -176,15 +209,18 @@ public class MovimientoService {
     if (!(numero instanceof Number) || ((Number) numero).intValue() <= 0) {
       return MovimientoResultado.error(SIN_NUMERO);
     }
+    // revisado y aprobado por Marcos Escobar: a transfer between currencies also answers the
+    // credited amount, the rate and its date the server applied
+    if (!json.optBoolean("conversion", false) || json.optBigDecimal("importeConvertido", null) == null) {
+      return new MovimientoResultado(EstadosEnum.OK, respuesta.mensaje(),
+          ((Number) numero).intValue(), json.optBigDecimal("nuevoSaldo", null));
+    }
     return new MovimientoResultado(EstadosEnum.OK, respuesta.mensaje(),
-        ((Number) numero).intValue(), json.optBigDecimal("nuevoSaldo", null), equivalente(json));
-  }
-
-  // revisado y aprobado por Marcos Escobar
-  // Conversion data of a transfer (answer or movement row); "" when it has none
-  private static String equivalente(JSONObject json) {
-    return Formatos.equivalente(json.optBigDecimal("importeConvertido", null),
-        json.optString("monedaDestino", ""), json.optBigDecimal("tasa", null),
-        json.optString("fechaTasa", ""));
+        ((Number) numero).intValue(), json.optBigDecimal("nuevoSaldo", null),
+        Formatos.codigo(json.optString("monedaOrigen", "")),
+        Formatos.dinero(json.optBigDecimal("importeConvertido", null),
+            json.optString("monedaDestino", "")),
+        Formatos.tasa(json.optBigDecimal("tasa", null)) + " al "
+            + Formatos.dia(json.optString("fechaTasa", "")));
   }
 }

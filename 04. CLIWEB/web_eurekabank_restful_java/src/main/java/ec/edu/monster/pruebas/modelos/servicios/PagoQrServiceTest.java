@@ -250,13 +250,13 @@ class PagoQrServiceTest {
     assertEquals("1790012345001", p.getRuc());
     assertEquals("00100001", p.getCuentaOrigen());
     assertEquals(0, new BigDecimal("24.50").compareTo(p.getImporte()));
-    assertEquals("$ 24.50", p.getImporteFormateado());
+    assertEquals("24.50 USD", p.getImporteFormateado());
     assertEquals("USD", p.getMoneda());
     assertEquals("PAGADO", p.getEstado());
     assertTrue(p.isPagado());
     assertFalse(p.isAnulado());
     assertEquals("000021", p.getNumeroMovimiento());
-    assertEquals("$ 1,225.50", p.getNuevoSaldoFormateado());
+    assertEquals("1,225.50 USD", p.getNuevoSaldoFormateado());
     assertEquals("", p.getAnuladoPor());
     assertEquals("", p.getFechaAnulacion());
   }
@@ -433,7 +433,7 @@ class PagoQrServiceTest {
     assertEquals("Pago anulado correctamente", r.mensaje());
     assertEquals("ANULADO", r.getPago().getEstado());
     assertEquals("Error de cobro", r.getPago().getMotivoAnulacion());
-    assertEquals("$ 1,250.00", r.getPago().getNuevoSaldoFormateado());
+    assertEquals("1,250.00 USD", r.getPago().getNuevoSaldoFormateado());
   }
 
   // S15: a payment can be reversed only once
